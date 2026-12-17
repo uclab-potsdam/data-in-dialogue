@@ -1,8 +1,8 @@
 /* ══ TAG VIS ═══════════════════════════════════════════════════════════════════
    The tag cloud in the sidebar beside the map, the list and the grid, and the curves from the list's rows to it.
-   Desktop only: index.html doesn't load this file on a phone, where the search box carries the tag filter instead.
-   The other files reach it through tagVis (core.js), whose methods do nothing until the end of this file fills
-   them in. */
+   Desktop only: on a phone the search box carries the tag filter instead. The file is loaded in both modes, since the
+   mode can change while the page is open, and keeps to the desktop at run time: the other files reach it through
+   tagVis (core.js), whose methods the end of this file fills in to do nothing on a phone. */
 
 let _tagCloudLast = 0;
 let _tagCloudNeeds = false;
@@ -16,9 +16,19 @@ function _holdTagCloud(ms) {
     _tagCloudHoldUntil = Math.max(_tagCloudHoldUntil, now + Math.max(0, ms || 0));
 }
 
+/** Whether the count about to be taken depends on where things currently sit on screen. It does not when the view
+ *  can name what it is showing outright: the ring in monad view, and the map at its resting zoom, where everything
+ *  is on screen and a tag filter only decides which of them are still there. The quiet window and the settle delay
+ *  below both exist to keep a measurement from being taken mid-flight, so neither has anything to protect here. */
+function _tagCloudNeedsGeometry() {
+    if (viewMode === 'monad') return false;
+    if (viewMode === 'map' && !(searchQuery || '').trim() && zoom <= getMinZoom() + 0.001) return false;
+    return true;
+}
+
 /* A quiet window after a tag change, during which nothing recomputes the cloud. */
 let _tagChangeQuietUntil = 0;
-const TAG_CHANGE_QUIET_MS = UI_TRANS_MS + 120;
+const TAG_CHANGE_QUIET_MS = SLOW_MS + 120;
 function _quietTagCloudForFilterChange() {
     _tagChangeQuietUntil = performance.now() + TAG_CHANGE_QUIET_MS;
 }
@@ -36,8 +46,8 @@ function _requestTagCloudSettle() {
     }, TAGCLOUD_SETTLE_MS);
 }
 
-// will-change on ~300 chips would promote each to a permanent layer, which dominates Safari frame time; body.tagcloud-animating grants layers only for the transition (--tagTrans plus slack).
-const TAGCLOUD_ANIMATING_MS = 840;
+// will-change on ~300 chips would promote each to a permanent layer, which dominates Safari frame time; body.tagcloud-animating grants layers only for the transition (--slowTrans plus slack).
+const TAGCLOUD_ANIMATING_MS = SLOW_MS + 90;
 /* ══ TAG CLOUD & SIDEBAR ════════════════════════════════════════════════ */
 
 function _markTagCloudAnimating() {
@@ -58,14 +68,30 @@ function _scheduleTagCloudUpdateAfterTransition() {
     const busy = () => document.body.classList.contains('animated')
         || document.body.classList.contains('zoom-animating')
         || _stubBridgeActive || _modeBridgeInFlight
-        || !!(_gridInner && _gridInner.classList.contains('grid-moving'))
+        || _gridIsMoving()
         || (viewMode === 'list' && performance.now() < _tagCloudHoldUntil)
         || performance.now() < _tagChangeQuietUntil;
+    /* Polled at 45ms rather than the 90ms default. The poll interval is also the floor: nothing is checked until
+       one has elapsed, so even a view that was already still paid the full 90, and a view that settled just after
+       a check waited most of another. The predicate is a handful of class tests, so halving the interval costs
+       close to nothing and takes that slack off the grid and the list, where the wait is otherwise the row's or
+       the card's own motion plus whatever of the step is left over. */
     _afterSettled('tag.cloudAfterTrans', () => {
     // Cleared here rather than on a timer, so this call is the first one through and no scroll can slip in ahead of it.
     _tagChangeQuietUntil = 0;
     _scheduleTagCloudUpdate(true);
-    }, { busy, capMs: 2000 });
+    }, { busy, capMs: 2000, stepMs: 45 });
+}
+
+/** The frequencies, now, in the cases where they are not a measurement — see _tagCloudNeedsGeometry. A tag click on
+ *  the resting map is the one that matters: the items that will be left are the items carrying the tag, and that is
+ *  settled at the moment of the click. Everything else about the click already moves at once (the chip's own
+ *  highlight, the items on the map), and the sizes were the one part that waited for the rearrangement to finish
+ *  before describing a set that had not changed since the pointer went down. Where the count does depend on where
+ *  things are, this does nothing and the quiet window and the settled update below keep it honest. */
+function _updateTagCloudIfKnown() {
+    if (_tagCloudNeedsGeometry()) return;
+    _scheduleTagCloudUpdate(true);
 }
 
 /** Move the highlight and nothing else: the chip for the active tag takes .active, whichever had it gives it up.
@@ -82,9 +108,37 @@ function _setTagCloudActiveOnly() {
     });
 }
 
+/** The selection cue, moved and nothing else: .focus on the open item's tags, .dim on the rest, worked out by the
+ *  same rule the full update uses. Sibling of _setTagCloudActiveOnly, and cheap for the same reason — it writes
+ *  classes on chips that are already laid out and reads no geometry, so it is safe to call in the middle of a view
+ *  transition, where a full _updateTagCloud is not.
+ *  This is what answers a move from one item to the next straight away. The full update is held until the
+ *  transition is over (see switchToMonadView), because its per-item rect reads land on Safari's compositor while
+ *  it is still digesting the class changes; for the best part of a second after the ring had settled the cloud was
+ *  still describing the item the reader had just left. The chips ease on --slowTrans like everything else here, so
+ *  starting that ease early simply moves it under the transition rather than after it; what the deferred update
+ *  then brings is the part that genuinely needs measuring, the sizes and the flow.
+ *  Nothing is locked in: the next full _updateTagCloud derives both classes afresh. */
+function _setTagCloudSelectionOnly() {
+    if (!_tagChipByTag || !_tagChipByTag.size) return;
+    // Only the monad leads with an item's tags from here; the panels write their own cue as the selection moves.
+    if (viewMode !== 'monad') return;
+    const it = selectedMonadId ? _getTagItemById()[selectedMonadId] : null;
+    const selectedTags = (it && it.tags && it.tags.length) ? new Set(it.tags) : null;
+    const active = (activeTag || '').trim();
+    _tagChipByTag.forEach((el, tag) => {
+        // A chip the cloud is not showing has no cue to move, and the full update clears both classes on it anyway.
+        if (el.classList.contains('hidden')) return;
+        const isActive = !!active && tag === active;
+        const isSelItemTag = !!(selectedTags && selectedTags.has(tag));
+        el.classList.toggle('focus', !isActive && isSelItemTag);
+        el.classList.toggle('dim', !!selectedTags && !isSelItemTag && !isActive);
+    });
+}
+
 const __TAG_MAX_REM = 2;              // cap for most frequent tags
 const __TAG_LINE_EM = 1.33;             // keep in sync with CSS
-// Leading-edge debounce, so scroll start is still instant: this only sets the re-layout cadence during sustained scrolling. --tagTrans stays at 750ms in every view.
+// Leading-edge debounce, so scroll start is still instant: this only sets the re-layout cadence during sustained scrolling. --slowTrans stays at 800ms in every view.
 const __TAG_UPDATE_DEBOUNCE_MS = 250;
 const _tagGapCoverEl = document.getElementById('tag-gap-cover');
 const _tagCloudEl = document.getElementById('tag-cloud');
@@ -92,7 +146,7 @@ const _tagMeasureEl = document.getElementById('tag-measure');
 
 function _setTagSidebarW(px) {
     const enabled = _tagSidebarEnabled();
-    const w = enabled ? Math.max(220, Math.min(420, Math.round(px || 0))) : 0;
+    const w = enabled ? Math.max(TAG_SIDEBAR_MIN_W, Math.min(420, Math.round(px || 0))) : 0;
     if (Math.abs(w - _tagSidebarW) < 6) return; // avoid oscillation
 
     const wasOff = _tagSidebarW === 0;
@@ -101,11 +155,12 @@ function _setTagSidebarW(px) {
     const commit = () => {
         _tagSidebarW = w;
         document.body.classList.toggle('has-tag-sidebar', enabled && w > 0);
+        if (typeof _peekReachInvalidate === 'function') _peekReachInvalidate();
         _syncTagToSearchBox();
         // Occlusion changed: drop the cache now, and again once the width
         // transition has settled (the rect read at appear-time is mid-anim).
         _invalidateMapOcc();
-        setTimeout(_invalidateMapOcc, UI_TRANS_MS + 50);
+        setTimeout(_invalidateMapOcc, SLOW_MS + 50);
     };
 
     _cancel('tag.shrink');
@@ -139,8 +194,12 @@ function _tagCloudUpdate(force = false) {
         _onFrame('tag.cloudFrame', () => {
             if (!_tagCloudNeeds) return;
             const now = performance.now();
-            // Mid tag change: the view is still rearranging, so any count taken now is of a subset on its way somewhere. The need is left standing for the poll that ends the window.
-            if (now < _tagChangeQuietUntil) return;
+            /* Mid tag change: the view is still rearranging, so any count taken now is of a subset on its way
+               somewhere. The need is left standing for the poll that ends the window. Only where the count is a
+               measurement, though: on the resting map the answer to a tag click is the items carrying the tag,
+               which is as true at the moment of the click as it is when the items have finished moving, and
+               waiting out the rearrangement left the cloud describing the old selection for the length of it. */
+            if (now < _tagChangeQuietUntil && _tagCloudNeedsGeometry()) return;
             _tagCloudNeeds = false;
 
             // In list mode, avoid recomputing tag frequencies/sizes mid expand/collapse animation
@@ -217,23 +276,54 @@ function _getVisibleIdsForTagCloud() {
     // Mobile shows no ring, so the cloud has only the selected item to describe.
     if (viewMode === 'monad' && selectedMonadId && isMobile) return [selectedMonadId];
 
+    /* The ring answers this without being measured. Everything off it already carries monad-low or monad-zero, and
+       what is left — the ring and the item at its centre — is placed around that centre inside the viewport by
+       construction, so the rect test below could only ever agree with the classes. Reading it anyway cost a
+       getBoundingClientRect per item in the collection, and that is a forced layout in the middle of the
+       transition, which is why the whole update was being held until the transition was over. On the classes
+       alone it is cheap enough to run straight away, and the frequencies land with the ring instead of a beat
+       after it. It is also the more correct answer during the move: the rects are mid-flight then, so measuring
+       would count whatever happened to be passing through the viewport. setupMonadClasses has written the new
+       tiers well before any of this runs, in the same task. */
+    if (viewMode === 'monad') {
+        for (let i = 0, len = items.length; i < len; i++) {
+            const it = items[i];
+            const article = it._article;
+            if (!article) continue;
+            if (article.classList.contains('monad-low') || article.classList.contains('monad-zero')) continue;
+            if (activeTag && (article.classList.contains('tag-filtered-out') || article.classList.contains('tag-transition-hide'))) continue;
+            ids.push(it.id);
+        }
+        return ids;
+    }
+
+    /* The resting map holds the whole collection on screen, so a tag filter is answered the same way: what is left
+       is exactly the items carrying the tag, and no item needs to be asked where it is. (Unfiltered, this never
+       runs at all — _tagCloudShowsWholeCollection takes that case before the call.) */
+    if (viewMode === 'map' && activeTag && !(searchQuery || '').trim() && zoom <= getMinZoom() + 0.001) {
+        for (let i = 0, len = items.length; i < len; i++) {
+            const it = items[i];
+            if (it.tags && it.tags.indexOf(activeTag) !== -1) ids.push(it.id);
+        }
+        return ids;
+    }
+
     const __mainEl = document.querySelector('main');
     if (!__mainEl) return ids;
     const mainRect = __mainEl.getBoundingClientRect();
     for (let i = 0, len = items.length; i < len; i++) {
-        const it = items[i];
-        const article = it._article;
+        const item = items[i];
+        const article = item._article;
         if (!article) continue;
-        if (viewMode === 'monad' && (article.classList.contains('monad-low') || article.classList.contains('monad-zero'))) continue;
         if (activeTag && (article.classList.contains('tag-filtered-out') || article.classList.contains('tag-transition-hide'))) continue;
         if (viewMode === 'search' && (searchQuery || '').trim().length >= 2) {
-            const sc = (searchScores && searchScores[it.id]) ? (searchScores[it.id] || 0) : 0;
+            const sc = (searchScores && searchScores[item.id]) ? (searchScores[item.id] || 0) : 0;
             if (sc <= 0) continue;
             if (article.classList.contains('search-hidden')) continue;
         }
         const r = article.getBoundingClientRect();
         if (r.right < mainRect.left || r.left > mainRect.right || r.bottom < mainRect.top || r.top > mainRect.bottom) continue;
-        ids.push(it.id);
+        ids.push(item.id);
     }
     return ids;
 }
@@ -588,6 +678,9 @@ if (_tagCloudEl) {
            rather than flinching back to full. It also has to be ended here: the cloud is rebuilt under the
            pointer, so the mouseout that would otherwise clear it may never arrive. */
         _commitTagPeek();
+        /* And no new one until the hand moves: what follows repacks every chip under a cursor that is standing
+           still. See _disarmTagHoverUntilMove. */
+        _disarmTagHoverUntilMove(e.clientX, e.clientY);
         _toggleTagFilter(tag, true);
     });
     /* Backstop for the same reason: a pointer that leaves the cloud in one move, or a chip that is rebuilt or
@@ -604,10 +697,10 @@ if (_tagCloudEl) {
 (() => {
     const _lv = document.getElementById('list-view');
     if (!_lv) return;
-    _lv.addEventListener('scroll', () => _scheduleTagCloudUpdate(false), { passive: true });
+    _lv.addEventListener('scroll', () => { if (!isMobile) _scheduleTagCloudUpdate(false); }, { passive: true });
     // When body is the scroll container (list view), scroll events fire on document instead
     document.addEventListener('scroll', () => {
-        if (document.body.classList.contains('list-view')) _scheduleTagCloudUpdate(false);
+        if (!isMobile && document.body.classList.contains('list-view')) _scheduleTagCloudUpdate(false);
     }, { passive: true });
 })();
 
@@ -667,18 +760,51 @@ if (__tagBgEls.length) {
     });
 }
 
+/* A click rebuilds the cloud under a pointer that has not gone anywhere. Every chip is resized and repacked by the
+   counts the click just changed, so a different tag arrives under the cursor and the browser reports a mouseover
+   for it — and the reader, who has not moved, watches the view dim and light for a tag they never pointed at. So
+   the hover is disarmed at the click and only comes back when the pointer has actually travelled: a hover is a
+   thing the reader does, not a thing that happens to them because the thing under them moved.
+   Distance rather than the bare event, because a layout change under a still cursor can itself produce a mousemove
+   with the coordinates unchanged; a few pixels is under what a hand at rest drifts and over what that reports. */
+let _tagHoverArmed = true;
+let _tagHoverAtX = 0;
+let _tagHoverAtY = 0;
+const TAG_HOVER_REARM_PX = 3;
+
+function _disarmTagHoverUntilMove(x, y) {
+    _tagHoverArmed = false;
+    _tagHoverAtX = x;
+    _tagHoverAtY = y;
+}
+
+/** The peek for whatever chip is under the given element, or none if it is not a chip. Shared by the hover itself
+ *  and by the move that re-arms it: the pointer is often already sitting on a chip by then, and no mouseover will
+ *  arrive for one it never left. */
+function _applyTagHoverFrom(target) {
+    const a = (target && target.closest) ? target.closest('a[data-tag]') : null;
+    const tag = a ? (a.getAttribute('data-tag') || a.textContent || '').trim() : '';
+    if (tag === _listLinkHoverTag) return;
+    _listLinkHoverTag = tag;
+    _setTagPeek(tag);
+    _scheduleListLinksDraw();
+}
+
+document.addEventListener('mousemove', (e) => {
+    if (_tagHoverArmed) return;
+    if (Math.hypot(e.clientX - _tagHoverAtX, e.clientY - _tagHoverAtY) < TAG_HOVER_REARM_PX) return;
+    _tagHoverArmed = true;
+    _applyTagHoverFrom(e.target);
+}, { passive: true, capture: true });
+
 /* The other end of the same gesture: pointing at a tag lights every curve arriving at it, which is the one
    reading the fan can't give on its own; a chip's own edges are the thing buried in it. mouseover/mouseout
    rather than enter/leave because these are delegated: the chips are rebuilt by _updateTagCloud and only they
    take pointer events, while #tag-cloud itself does not. */
 if (_tagCloudEl) {
     _tagCloudEl.addEventListener('mouseover', (e) => {
-        const a = e.target.closest && e.target.closest('a[data-tag]');
-        const tag = a ? (a.getAttribute('data-tag') || a.textContent || '').trim() : '';
-        if (tag === _listLinkHoverTag) return;
-        _listLinkHoverTag = tag;
-        _setTagPeek(tag);
-        _scheduleListLinksDraw();
+        if (!_tagHoverArmed) return;
+        _applyTagHoverFrom(e.target);
     });
     _tagCloudEl.addEventListener('mouseout', (e) => {
         // Moving within one chip fires mouseout at every child boundary; only a move that actually leaves the chip counts.
@@ -694,7 +820,7 @@ if (_tagCloudEl) {
 
 /* ── Tag peek ───────────────────────────────────────────────────────────────
    Pointing at a chip previews what clicking it would keep: the items carrying that tag are marked and the CSS
-   drops everything else in the view to a third (see the tag-peek rules in the stylesheet). Only the view on
+   drops everything else in the view to a tenth (see the tag-peek rules in the stylesheet). Only the view on
    screen is marked — the other two are not being looked at, and the gesture fires again for every chip the
    pointer crosses, so this is the difference between touching a few hundred elements and a few thousand. */
 let _tagPeek = '';
@@ -730,7 +856,7 @@ function _setTagPeek(tag) {
            they left. Temporary by construction: the class is dropped as soon as that transition is over. */
         if (was) {
             document.body.classList.add('tag-peek-fade');
-            _after('tag.peekFade', () => document.body.classList.remove('tag-peek-fade'), _cssMs('--uiHoverTrans', 188) + 60);
+            _after('tag.peekFade', () => document.body.classList.remove('tag-peek-fade'), _cssMs('--quickTrans', 200) + 60);
         }
         _netRequestDraw(0);
         return;
@@ -749,6 +875,87 @@ function _setTagPeek(tag) {
     document.body.classList.add('tag-peeking');
     // The edges answer to the same preview: see the peek gate in the netvis draw.
     _netRequestDraw(0);
+}
+
+/* ── Peek layers (Safari) ───────────────────────────────────────────────────
+   The tag peek fades every item the tag misses, ~380 of them on the resting map, and Safari runs those fades on
+   the compositor: a layer per item, painted the first time an opacity animation touches it. That first paint,
+   ~90ms for the lot, landed in the second frame of the 200ms fade, so the dim arrived as a step. Chrome and
+   Firefox paint theirs in a fraction of that. Once painted, the layers stay for as long as will-change asks, and
+   every later fade runs on them in ordinary frames (measured: a 30ms second frame, then 16ms).
+   So they are made while the pointer is still on its way to the pane: will-change on every article, and a nudge
+   to 0.999 on the ones showing (never on the hidden: a hide has to keep winning, see the stylesheet), which is
+   the animation that has Safari paint them. The ~90ms lands then, with nothing fading. Let go in chunks once
+   the pointer has left, the way the layer demotion after a view transition does it.
+   Safari only, through isAppleWebKit: nothing else stalls here, and 411 layers are not free to hold. The zone
+   is the pane's reach (wash or chips, whichever is wider) plus a margin, compared against a cached number on
+   every pointer move. Not while a view transition is in flight, whose own frames the arming would hold up: the
+   next move tries again. */
+const PEEK_ARM_MARGIN_PX = 120;    // ahead of the chips, so the paint is done before the first one is reached
+const PEEK_ARM_HYST_PX = 60;       // and this much again on the way out before the layers go
+const PEEK_DISARM_DELAY_MS = 300;  // past the release fade, and past a pointer that only brushed the edge
+const PEEK_DISARM_CHUNK = 40;
+let _peekArmed = false;
+let _peekReachPx = 0;
+
+/** The right edge of what the pane covers, in px from the window's left; cached, dropped on resize and when the
+ *  pane's width or the info panel changes it. */
+function _peekReach() {
+    if (_peekReachPx > 0) return _peekReachPx;
+    const sb = document.getElementById('tag-sidebar');
+    if (!sb) return 0;
+    const wash = parseFloat(getComputedStyle(sb, '::before').width) || 0;
+    _peekReachPx = sb.getBoundingClientRect().left + Math.max(wash, _tagSidebarW);
+    return _peekReachPx;
+}
+function _peekReachInvalidate() { _peekReachPx = 0; }
+
+function _peekLayersArm() {
+    if (_peekArmed || !isAppleWebKit || isMobile) return;
+    if (viewMode !== 'map' && viewMode !== 'search') return;
+    if (!document.body.classList.contains('has-tag-sidebar')) return;
+    if (typeof _viewTransitionActive === 'function' && _viewTransitionActive()) return;
+    _cancel('peek.disarm', 'peek.disarmChunk');
+    _peekArmed = true;
+    const arts = document.querySelectorAll('main article');
+    // The reads first, one style pass; the writes after, so no read lands on a half-written tree.
+    const showing = [];
+    for (let i = 0; i < arts.length; i++) showing.push(getComputedStyle(arts[i]).opacity === '1');
+    for (let i = 0; i < arts.length; i++) {
+        arts[i].classList.add('peek-lyr');
+        if (showing[i]) arts[i].classList.add('peek-warm');
+    }
+}
+
+/** Both marks off, a chunk per frame: the warm's return runs on the article's own clock, so each chunk's layers
+ *  go when that return ends, a frame apart from the next chunk's rather than all at once. */
+function _peekLayersDisarm() {
+    _cancel('peek.disarm');
+    if (!_peekArmed) return;
+    _peekArmed = false;
+    const arts = Array.from(document.querySelectorAll('main article.peek-lyr'));
+    let i = 0;
+    const step = () => {
+        const end = Math.min(i + PEEK_DISARM_CHUNK, arts.length);
+        for (; i < end; i++) arts[i].classList.remove('peek-lyr', 'peek-warm');
+        if (i < arts.length) _onFrame('peek.disarmChunk', step);
+    };
+    step();
+}
+
+if (isAppleWebKit) {
+    window.addEventListener('pointermove', (e) => {
+        if (isMobile || (e.pointerType && e.pointerType !== 'mouse')) return;
+        if (_peekArmed && viewMode !== 'map' && viewMode !== 'search') { _peekLayersDisarm(); return; }
+        const reach = _peekReach();
+        if (!reach) return;
+        if (e.clientX < reach + PEEK_ARM_MARGIN_PX) {
+            if (_peekArmed) { if (_pending('peek.disarm')) _cancel('peek.disarm'); } else _peekLayersArm();
+        } else if (_peekArmed && e.clientX > reach + PEEK_ARM_MARGIN_PX + PEEK_ARM_HYST_PX && !_pending('peek.disarm')) {
+            _after('peek.disarm', _peekLayersDisarm, PEEK_DISARM_DELAY_MS);
+        }
+    }, { passive: true });
+    window.addEventListener('resize', _peekReachInvalidate, { passive: true });
 }
 
 /* ── Item peek ──────────────────────────────────────────────────────────────
@@ -802,6 +1009,14 @@ function _syncItemPeek(force = false) {
  *  class stay only for the length of the fade the filter runs, then everything written here is taken back. */
 function _commitTagPeek() {
     if (!_tagPeek) return;
+    /* Pointing at the active tag records it without drawing a preview (see _setTagPeek), so there is nothing to carry
+       on: committing would mark nothing and take every item to nothing until the class dropped, the blink on
+       deselecting the active tag. */
+    if (!document.body.classList.contains('tag-peeking')) {
+        _tagPeek = '';
+        _tagPeekIds = null;
+        return;
+    }
     _tagPeek = '';
     _tagPeekIds = null;
     _cancel('tag.peekFade');
@@ -810,7 +1025,7 @@ function _commitTagPeek() {
     _after('tag.peekCommit', () => {
         document.body.classList.remove('tag-peek-commit');
         _clearTagPeekMarks();
-    }, UI_TRANS_MS + 120);
+    }, SLOW_MS + 120);
     _netRequestDraw(0);
 }
 
@@ -855,7 +1070,7 @@ function _scheduleTagCloudUpdateAfterListMotion(extraEl) {
    A curve from the thumbnail of each visible list row to the sidebar chip of each tag it carries, drawn in the gutter the sidebar reserves on the left so the lines cross empty page rather than the rows they belong to.
    The image is the endpoint rather than the title: it is the one part of a row whose position says which row this is at a glance, and its left edge moves with the picture's own proportions, so the fan reads as attached to the items rather than to a ruled margin. The images also sit ON TOP of the fan (a curve running down the gutter passes behind every thumbnail it crosses, not just its own) which is paint order rather than anything this code does: see the canvas's own rules.
    The line width and colour are netvis's, read from the same _netGetRootCSCache, so the two can't drift apart and a colour-scheme change updates both at once.
-   Three strengths at one width: the selected row's curves in --fg2, anything under the pointer in the same --fg2 at LIST_LINK_ALPHA, the rest in --gray at that same alpha. Two ways to be under the pointer: pointing at a row lights everything leaving it, pointing at a chip lights everything arriving at it.
+   Three strengths at one width: the selected row's curves in --fg2, anything under the pointer in the same --fg2 at LIST_LINK_ALPHA, the rest in --line, the colour every view's lines rest in. Two ways to be under the pointer: pointing at a row lights everything leaving it, pointing at a chip lights everything arriving at it.
    Under a tag filter the fan stays, minus the selected tag itself: every row on screen carries that one by definition, so a line to it from each of them restates the filter, while the other tags on those rows are the thing worth looking at.
    Only rows actually on screen are considered, and they are tracked by an IntersectionObserver rather than measured per frame: the list is ~310 rows, and a scroll that rect-read all of them every frame would cost more than the drawing does. */
 
@@ -870,6 +1085,7 @@ let _listLinkHoverTag = '';        // chip the pointer is on, '' when none
 
 /* The alpha the two unselected tiers share; only the selection draws at full strength. */
 const LIST_LINK_ALPHA = 0.5;
+const LIST_LINK_DIM = 0.25;     // the other curves while a tag or a row is pointed at: --tag-dim, as the chips step back
 /* Clearance at each end, in rem: the curve leaves clear of the chip's right edge and stops short of the thumbnail's left edge, so neither looks tethered. */
 const LIST_LINK_GAP_REM = 0.5;
 /* How far the control points sit from their own end, as a share of the horizontal run. At 0.5 the curve is a pure S; below that it straightens toward the middle. */
@@ -933,20 +1149,42 @@ function _listLinksDraw() {
     const rest = new Map();
     const hov = new Map();
     const sel = new Map();
+    // Something is pointed at, a tag or a row: the curves that are not its own step back (see the strokes below).
+    let peeking = !!_listLinkHoverTag;
     const fade = LIST_LINK_EDGE_FADE_REM * _rootRemPx();
+    // The rows' column gap, read once per draw and only if a row without a thumbnail needs it.
+    let _llColGap = -1;
 
     _listLinkRows.forEach((row) => {
         if (!row.isConnected || row.classList.contains('list-out')) return;
-        // The frame rather than the img for an item with no picture, whose grey stand-in is sized by transform and would measure its untransformed box here.
-        const anchorEl = row.querySelector('img.list-thumb') || row.querySelector('.list-thumb-frame');
-        if (!anchorEl) return;
-        const ar = anchorEl.getBoundingClientRect();
-        // A row the browser has skipped under content-visibility measures empty; so does one the observer has not caught leaving yet.
-        if (ar.width <= 0 || ar.bottom < 0 || ar.top > _listLinksH) return;
+        const anchorEl = row.querySelector('img.list-thumb');
+        const ar = anchorEl ? anchorEl.getBoundingClientRect() : null;
         const it = byId[row.getAttribute('data-id')];
         if (!it || !it.tags || !it.tags.length) return;
-        const x2 = ar.left - gap * 0.7;
-        const y2 = ar.top + ar.height / 2;
+        let x2, y2;
+        if (ar && ar.width > 0) {
+            // A row the browser has skipped under content-visibility measures empty; so does one the observer has not caught leaving yet.
+            if (ar.bottom < 0 || ar.top > _listLinksH) return;
+            x2 = ar.left - gap * 0.7;
+            y2 = ar.top + ar.height / 2;
+        } else if (row.classList.contains('placeholder-img')) {
+            /* An item with no picture has no thumbnail to end on (its column is not displayed), so its curves end
+               where the thumbnail would have: one column gap left of the title, level with the title's first line.
+               Measured off the title's own rect, which carries the row's hover lift and the selected title's scale. */
+            const title = row.querySelector('.list-title');
+            if (!title) return;
+            const tr = title.getBoundingClientRect();
+            if (tr.width <= 0 || tr.bottom < 0 || tr.top > _listLinksH) return;
+            if (_llColGap < 0) _llColGap = parseFloat(getComputedStyle(row).columnGap) || 0;
+            const tcs = getComputedStyle(title);
+            const fs = parseFloat(tcs.fontSize) || 16;
+            const lh = parseFloat(tcs.lineHeight) || fs * 1.2;
+            const sc = title.offsetHeight > 0 ? tr.height / title.offsetHeight : 1;
+            x2 = tr.left - _llColGap - gap * 0.7;
+            y2 = tr.top + lh * sc / 2;
+        } else {
+            return;
+        }
         /* How strongly this row's fan draws. Two things dim it, and they multiply: how near the window edge the row
            has scrolled, and, while a tag or a search folds it in or out, the opacity the fold has it at. The second
            is read from the computed style rather than tracked, so the curves follow whatever the fold does without
@@ -961,6 +1199,7 @@ function _listLinksDraw() {
         // Row-level half of the highlight; the tag-level half is decided per edge below, since one row's curves can end at several chips and only the hovered one should light.
         const rowSel = row.classList.contains('selected');
         const rowHov = row.classList.contains('row-hover');
+        if (rowHov) peeking = true;
 
         for (let i = 0; i < it.tags.length; i++) {
             const tag = (it.tags[i] || '').trim();
@@ -1014,7 +1253,11 @@ function _listLinksDraw() {
     };
 
     // Painted weakest first, so where tiers cross, the stronger one is on top.
-    _strokeTier(rest, rcs.gray, LIST_LINK_ALPHA);
+    // At rest in the colour every view's lines have (--line), at full strength: a colour, not a transparency, so the
+    // curves that run together into a tag do not add up.
+    // While a tag or a row is pointed at, the rest step back as the tags that are not its own do in the sidebar, and
+    // as the trail's other lines do: only what belongs to it stays lit.
+    _strokeTier(rest, rcs.line, peeking ? LIST_LINK_DIM : 1);
     _strokeTier(hov, rcs.fg2 || rcs.fg, LIST_LINK_ALPHA);
     _strokeTier(sel, rcs.fg2 || rcs.fg, 1);
     _listLinksCtx.globalAlpha = 1;
@@ -1069,7 +1312,7 @@ function _listLinksMoving() {
 }
 
 function _scheduleListLinksDraw() {
-    if (_listLinksRAF) return;
+    if (_listLinksRAF || isMobile) return;
     _listLinksRAF = requestAnimationFrame(() => {
         _listLinksRAF = 0;
         _listLinksDraw();
@@ -1078,7 +1321,7 @@ function _scheduleListLinksDraw() {
     });
 }
 
-/** Chips ease to new positions on --tagTrans and rows fold and expand on their own clocks, so one draw after any of those lands on geometry that is still moving. Keep drawing until it has stopped. */
+/** Chips ease to new positions on --slowTrans and rows fold and expand on their own clocks, so one draw after any of those lands on geometry that is still moving. Keep drawing until it has stopped. */
 function _scheduleListLinksSettle(ms) {
     _listLinksSettleUntil = Math.max(_listLinksSettleUntil,
         performance.now() + (typeof ms === 'number' ? ms : 900));
@@ -1111,19 +1354,76 @@ if (listView) listView.addEventListener('mouseleave', _scheduleListLinksDraw, { 
 
 /* ══ HOOKS ════════════════════════════════════════════════════════════════════ */
 
+/* This file is loaded in both modes, since the mode can change while the page is open, and on a phone the hooks do
+   nothing, as they did when a phone never loaded it. _switchMode clears what the cloud and the curves had drawn. */
+const _onDesktop = (fn) => function (...args) { if (!isMobile) return fn.apply(this, args); };
 Object.assign(tagVis, {
-    update: _tagCloudUpdate,
-    updateAfterTransition: _scheduleTagCloudUpdateAfterTransition,
-    updateAfterListMotion: _scheduleTagCloudUpdateAfterListMotion,
-    requestSettle: _requestTagCloudSettle,
-    quietForFilterChange: _quietTagCloudForFilterChange,
-    setActiveOnly: _setTagCloudActiveOnly,
-    invalidateSizes() {
+    update: _onDesktop(_tagCloudUpdate),
+    updateAfterTransition: _onDesktop(_scheduleTagCloudUpdateAfterTransition),
+    updateAfterListMotion: _onDesktop(_scheduleTagCloudUpdateAfterListMotion),
+    requestSettle: _onDesktop(_requestTagCloudSettle),
+    quietForFilterChange: _onDesktop(_quietTagCloudForFilterChange),
+    setActiveOnly: _onDesktop(_setTagCloudActiveOnly),
+    setSelectionOnly: _onDesktop(_setTagCloudSelectionOnly),
+    updateIfKnown: _onDesktop(_updateTagCloudIfKnown),
+    invalidateSizes: _onDesktop(() => {
         _tagWidthCache.clear();
         _tagCloudAvailH = 0;
         _tagCloudRemPx = 0;
-    },
-    bindLinkRows: _bindListLinkRows,
-    linksSettle: _scheduleListLinksSettle,
-    drawLinksNow() { if (viewMode === 'list') _listLinksDraw(); },
+    }),
+    bindLinkRows: _onDesktop(_bindListLinkRows),
+    linksSettle: _onDesktop(_scheduleListLinksSettle),
+    drawLinksNow: _onDesktop(() => { if (viewMode === 'list') _listLinksDraw(); }),
 });
+
+/* ── The pane's height, late ─────────────────────────────────────────────────
+   On a touch screen a resize that changes only the window's height is passed over while the reader is scrolling
+   (_heightOnlyResizeOnTouch: the browser's bars sliding in and out with the page), and the cloud keeps the height it
+   was packed for. Where the bars then stay away (a phone held sideways, its address bar hidden) the pane is taller
+   than the cloud in it from then on. So once the page has come to rest the pane is measured again, and the cloud is
+   packed anew if it no longer has the height it was packed for. */
+function _tagCloudHeightSettle() {
+    _after('tag.heightSettle', () => {
+        if (isMobile || !_tagCloudEl || _tagCloudAvailH < 20) return;
+        if (_readerTouchDown || performance.now() - _readerScrollAt < 600) { _tagCloudHeightSettle(); return; }
+        const h = _tagCloudEl.getBoundingClientRect().height;
+        if (h < 20 || Math.abs(h - _tagCloudAvailH) < 2) return;
+        tagVis.invalidateSizes();
+        _scheduleTagCloudUpdate(true);
+    }, 400);
+}
+window.addEventListener('resize', _tagCloudHeightSettle, { passive: true });
+if (window.visualViewport) window.visualViewport.addEventListener('resize', _tagCloudHeightSettle, { passive: true });
+
+/* ── Mode switch ─────────────────────────────────────────────────────────────
+   The tag vis's part of starting the views afresh (see _coreResetForModeSwitch): the cloud and the curves are
+   cleared and forgotten, and on the desktop page the first update after the switch builds them again. */
+function _tagResetForModeSwitch() {
+    if (_tagPeek) _setTagPeek('');
+    if (_peekArmed) _peekLayersDisarm();
+    _tagPeek = '';
+    _peekArmed = false;
+    _peekReachPx = 0;
+    _itemPeekHoverId = _itemPeekId = '';
+    _tagHoverArmed = true;
+    _tagCloudLast = 0;
+    _tagCloudNeeds = false;
+    _tagCloudHoldUntil = 0;
+    _tagChangeQuietUntil = 0;
+    _tagAllSorted = null;
+    _tagChipByTag = new Map();
+    _tagCloudAvailH = 0;
+    _tagCloudRemPx = 0;
+    _tagWidthCache.clear();
+    _tagSidebarW = 0;
+    if (_tagCloudEl) _tagCloudEl.innerHTML = '';
+    if (_listLinksRAF) { cancelAnimationFrame(_listLinksRAF); _listLinksRAF = 0; }
+    if (_listLinkIO) { _listLinkIO.disconnect(); _listLinkIO = null; }
+    _listLinkRows.clear();
+    _listLinkHoverTag = '';
+    _listLinksSettleUntil = 0;
+    _llMotions.clear();
+    _llMotionSince = 0;
+    if (_listLinksCtx && _listLinksW && _listLinksH) _listLinksCtx.clearRect(0, 0, _listLinksW, _listLinksH);
+    _listLinksW = _listLinksH = _listLinksDPR = 0;
+}

@@ -1,6 +1,138 @@
 /* ══ COMPONENTS ═════════════════════════════════════════════════════════════
    The controls that sit over every view: the info overlay, the search box with its reset/cancel button, the
-   random shuffle, the view switcher and the image lightbox, plus the press feedback they share. See the file list in core.js. */
+   random shuffle, the view switcher and the image lightbox, plus the tooltip and the press feedback they share.
+   See the file list in core.js. */
+
+/* ══ TOOLTIP ═════════════════════════════════════════════════════════════════
+   The labels on the corner controls, in place of the browser's `title`. Written because a native tooltip is a
+   piece of window chrome and not a piece of the page: it cannot be styled to belong here, and once it is on
+   screen it will not re-read its own attribute. That last one is what forced the issue — the shuffle button
+   becomes a walk while Shift is down, and it had no way of saying so to a pointer already resting on it.
+   One node, moved and refilled, reading `data-tip` off whatever the pointer is over. Mouse only: a tooltip is a
+   thing a pointer that can rest somewhere asks for, and a finger has nowhere to rest. */
+
+const TIP_DELAY_MS = 250;   // how long the pointer holds still before the label appears
+const TIP_GAP_REM = 0.5;    // and how far off the control it then sits, which is also its margin from the window edge
+
+let _tipEl = null;
+let _tipFor = null;   // the control the label currently belongs to, shown or pending
+
+/** The one node, made on first use so a session that never hovers a control never grows one. */
+function _tipNode() {
+    if (!_tipEl) {
+        _tipEl = document.createElement('div');
+        _tipEl.id = 'ui-tip';
+        /* Spoken by the controls' own aria-label, not by this: a live region would announce every passing hover. */
+        _tipEl.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(_tipEl);
+    }
+    return _tipEl;
+}
+
+/** What a control wants to say, or '' for one that should stay quiet just now. */
+function _tipText(el) {
+    if (!el) return '';
+    /* The search box open is a text field rather than a button, and a label hanging off a field being typed into
+       is in the way of reading what was typed. In monad view it is a single control again — the cross that closes
+       the open item — so the label comes back with it. */
+    if (el.id === 'search-box' && el.classList.contains('open')
+        && !document.body.classList.contains('monad-view')) return '';
+    return el.getAttribute('data-tip') || '';
+}
+
+/** Beside the control and toward the middle of the window: below it unless that would run off the bottom, and
+ *  clamped to the window's edges, which is what turns each corner button's label inward. */
+function _tipPlace(el) {
+    const node = _tipNode();
+    const r = el.getBoundingClientRect();
+    const t = node.getBoundingClientRect();
+    const gap = TIP_GAP_REM * _rootRemPx();
+    const vw = document.documentElement.clientWidth;
+    const vh = document.documentElement.clientHeight;
+    let y = r.bottom + gap;
+    if (y + t.height > vh - gap) y = r.top - gap - t.height;
+    let x = r.left + (r.width - t.width) / 2;
+    x = Math.max(gap, Math.min(x, vw - gap - t.width));
+    node.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+}
+
+function _tipHide() {
+    /* Cheap exit: this is on scroll and on every pointer that leaves a control, and most of those calls have
+       nothing to take down. */
+    if (!_tipFor && !(_tipEl && _tipEl.classList.contains('visible'))) return;
+    _cancel('tip.show', 'tip.ride');
+    _tipFor = null;
+    if (_tipEl) _tipEl.classList.remove('visible');
+}
+
+/** Fill, place, show. Filling before placing, because the width of the words is what the placement is clamped on. */
+function _tipShow(el) {
+    const text = _tipText(el);
+    if (!text) { _tipHide(); return; }
+    const node = _tipNode();
+    node.textContent = text;
+    _tipPlace(el);
+    node.classList.add('visible');
+}
+
+/** The label already up, when what it says has changed under it: the shuffle button's Shift, and anything else
+ *  that rewrites a data-tip while the pointer is still on the control. */
+function _tipRefresh(el) {
+    if (!el || _tipFor !== el || !_tipEl || !_tipEl.classList.contains('visible')) return;
+    _tipShow(el);
+}
+
+/** Keep a label with its control while the CONTROL is the thing travelling: the about panel's inset carries the
+ *  info button out beside the panel, and a label placed once would be left behind at the corner. A rect a frame
+ *  for the length of that slide, which only runs when a label happens to be up as the panel opens. */
+function _tipRide(el, ms) {
+    if (!el || _tipFor !== el) return;
+    const until = performance.now() + ms;
+    const step = () => {
+        if (_tipFor !== el || !_tipEl || !_tipEl.classList.contains('visible')) return;
+        _tipPlace(el);
+        if (performance.now() < until) _onFrame('tip.ride', step);
+    };
+    _onFrame('tip.ride', step);
+}
+
+function _tipEnter(el) {
+    if (_tipFor === el) return;
+    if (!_tipText(el)) { _tipHide(); return; }
+    const wasUp = !!(_tipEl && _tipEl.classList.contains('visible'));
+    _tipFor = el;
+    /* The delay is there to keep the label off a pointer that is only crossing the corner. Once one is up that
+       question is already answered, so moving between the controls is immediate — the same grace the browser's
+       own tooltips give, and the reason comparing two buttons does not cost two waits. */
+    if (wasUp) _tipShow(el);
+    else _after('tip.show', () => { if (_tipFor === el) _tipShow(el); }, TIP_DELAY_MS);
+}
+
+/* Delegated rather than bound per button, so a control that is only in the DOM in some views, or gains its
+   data-tip later, is covered without being registered. */
+document.addEventListener('pointerover', (e) => {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    const el = e.target.closest && e.target.closest('[data-tip]');
+    if (el) _tipEnter(el);
+    else if (_tipFor) _tipHide();
+});
+document.addEventListener('pointerout', (e) => {
+    if (!_tipFor) return;
+    /* relatedTarget is where the pointer went. Still inside the same control (over the svg, over the ::after that
+       extends the target into the window's corner) is not leaving it. */
+    const to = e.relatedTarget;
+    if (to && to.closest && to.closest('[data-tip]') === _tipFor) return;
+    _tipHide();
+});
+/* A press answers the control itself, so the label has nothing left to explain; and what it opens is very often
+   somewhere else entirely, which the label would then be sitting over. */
+document.addEventListener('pointerdown', _tipHide, true);
+/* The control moves out from under its label when the panel slides, when the window changes shape, or when the
+   view is scrolled; rather than chase it, drop the label and let the next hover ask again. */
+window.addEventListener('resize', _tipHide);
+window.addEventListener('blur', _tipHide);
+window.addEventListener('scroll', _tipHide, { passive: true, capture: true });
+
 
 /* ══ INFO OVERLAY ════════════════════════════════════════════════════════════ */
 // Info button: load info.md and show overlay
@@ -8,7 +140,9 @@ const infoOverlay = _infoOverlayRef;
 const infoCloseBtn = document.getElementById('info-overlay-close');
 // Prefetch info.md eagerly so it's ready before the user opens the panel.
 // The fetch fires immediately; parsing happens on resolve, well before images load.
-const _infoPrefetch = fetch('info.md')
+// Revalidated rather than versioned, for the reason items.json is: see the fetch in main.js.
+// The request itself was started in the page's <head> (window._infoRequest), so it runs alongside the scripts.
+const _infoPrefetch = (window._infoRequest || fetch('info.md', { cache: 'no-cache' }))
     .then(r => r.text())
     .then(md => {
         const lines = md.split('\n');
@@ -61,62 +195,57 @@ _infoPrefetch.then(html => {
    - the list reflows from CSS and needs nothing. Both content containers are deliberately untransitioned (see
    their rules), so what moves is the content itself, once, rather than a box sliding under content that is also
    sliding. */
-/** Open or close the info panel's strip, carrying the view underneath across the change of width. */
-function _setInfoOpen(open) {
-    if (document.body.classList.contains('info-open') === open) return;
-
-    /* The map's layout square is derived from the width it has to work in (getBaseSquareSize reads __mainVW), so
-       taking a strip away shrinks the whole map. pan is carried in screen pixels against that square, so leaving it
-       untouched slides whatever the reader had at the centre off to one side: the wider the panel, the further off. */
-    const _sqBefore = getSquareSize();
-
-    /* Before the class flips, so the capture reads the layout as it still is. The hold runs
-       a little past --infoTrans, because the panel's transition is what drives the reflow and
-       the last of it lands on the closing frame. */
-    const infoMs = _cssMs('--infoTrans', 450);
-    _holdPanelAnchor(infoMs + 120);
-    document.body.classList.toggle('info-open', open);
-    _updateDocTitle();
-    // Marks the window in which the content is travelling with the panel, so the map's items run on --infoTrans rather than their own 750ms move. Removed a little past the end so the last frame isn't cut short.
-    document.body.classList.add('info-moving');
-    _after('info.moving', () => document.body.classList.remove('info-moving'), infoMs + 70);
-    _invalidateMainInset();
-    _invalidateMapOcc();
-    /* And again once the panel has finished travelling, the way _setTagSidebarW already pairs its own invalidation. */
-    _after('info.occ', _invalidateMapOcc, UI_TRANS_MS + 50);
-
-    const _sqAfter = getSquareSize();
-    if (_sqBefore > 0 && _sqAfter > 0 && _sqAfter !== _sqBefore) {
-        const k = _sqAfter / _sqBefore;
-        panX *= k;
-        panY *= k;
-        clampPan();
-    }
-
-    if (viewMode === 'grid') {
-        renderGrid(true);
-        _gridRefreshImages(false);
-    } else if (viewMode !== 'list') {
-        triggerAnimation();
-        update();
-    }
-    // The list and the grid have just re-laid out at the new width: put the held item back now, in this frame, rather than on the hold's first rAF.
-    _restorePanelAnchor(_panelAnchorHold);
+/* The button carries both glyphs and so both meanings: the control that opened the panel is the one that closes
+   it, and from the open panel's side "about" is no longer what pressing it does. Both the label under the pointer
+   and the accessible name change with it, so what the button is called does not depend on hovering it. */
+const INFO_TIP = 'About this webpage (I)';
+const INFO_TIP_OPEN = 'Close about panel (I)';
+function _syncInfoBtnLabel(open) {
+    const el = document.getElementById('info-btn');
+    if (!el) return;
+    el.setAttribute('data-tip', open ? INFO_TIP_OPEN : INFO_TIP);
+    el.setAttribute('aria-label', open ? 'Close about panel' : 'About this webpage');
+    /* The words change now, where the panel's own clock is what the button then travels on: a pointer already
+       resting here reads the new meaning in this frame and the label follows the button out. */
+    _tipRefresh(el);
+    _tipRide(el, _cssMs('--midTrans', 400) + 60);
 }
 
-/** Show the info panel, adding #about to the address unless updateHash is false. */
-function showInfo(updateHash, animate = true) {
+/** Open or close the info panel. The view underneath is pushed aside by the panel's width, whole: main by a transform, the list and the grid by an offset at their full width (see --main-inset), so nothing re-lays out or re-centres. */
+function _setInfoOpen(open) {
+    if (document.body.classList.contains('info-open') === open) return;
+    document.body.classList.toggle('info-open', open);
+    _syncInfoBtnLabel(open);
+    _updateDocTitle();
+    // The edges follow main's slide on their own: its transform transition counts as motion for the net draw (see _netMotionTarget), which reads live rects until it ends and then re-seeds its cached offsets.
+    // Marks the slide, during which main still carries a transform and so must keep its stacking context (see THE ITEM BEING READ in the stylesheet). Removed a little past the end so the last frame isn't cut short.
+    document.body.classList.add('info-moving');
+    _after('info.moving', () => document.body.classList.remove('info-moving'), _cssMs('--midTrans', 400) + 70);
+    _invalidateMapOcc();
+    /* And again once the panel has finished travelling, the way _setTagSidebarW already pairs its own invalidation. */
+    _after('info.occ', _invalidateMapOcc, SLOW_MS + 50);
+    // The pane rides the panel's edge, so its reach (see _peekReach in tag.js) is read again once it has arrived.
+    if (typeof _peekReachInvalidate === 'function') _after('peek.reach', _peekReachInvalidate, _cssMs('--midTrans', 400) + 80);
+}
+
+/** Whether the about panel is open. One answer for every caller: body.info-open and the panel's .visible are set
+ *  and cleared together by openInfo and closeInfo. */
+function infoIsOpen() {
+    return infoOverlay.classList.contains('visible');
+}
+
+/** Open the about panel, adding #about to the address unless updateHash is false. The one way in, for the about
+ *  button, the I key, the welcome card's "Learn More" and the router. The welcome card goes with it: the panel is
+ *  the long version of what the card says. */
+function openInfo(updateHash) {
+    _hideWelcome();
     _setInfoOpen(true);
-    // Ensure initial render before animating
-    if (animate) {
-        setTimeout(() => {
-            infoOverlay.classList.add('visible');
-            infoCloseBtn.classList.add('visible');
-        }, 0);
-    } else {
-        infoOverlay.classList.add('visible');
-        infoCloseBtn.classList.add('visible');
-    }
+    /* Commit the panel's off-screen start before it is told to come in, so the slide always has somewhere to come
+       from, and set .visible in this same task rather than a timeout later: in between, body.info-open said open
+       while .visible said closed, and whichever a caller asked decided what it did. */
+    void infoOverlay.offsetWidth;
+    infoOverlay.classList.add('visible');
+    infoCloseBtn.classList.add('visible');
 
     if (updateHash !== false && !(window.location.hash || '').startsWith('#about')) {
         /* Prefixed onto whatever the address already said, rather than replacing it. */
@@ -125,9 +254,9 @@ function showInfo(updateHash, animate = true) {
     }
 }
 
-/** Hide info. deferLayout keeps body.info-open, and with it the inset, until the caller says the pointer is free; the panel itself starts sliding either way. Only the outside-press path uses it: see _hideInfoOnRelease. */
-function hideInfo(updateHash, deferLayout) {
-    if (!deferLayout) _setInfoOpen(false);
+/** Close the about panel, handing the address back unless updateHash is false. The one way out. */
+function closeInfo(updateHash) {
+    _setInfoOpen(false);
     infoOverlay.classList.remove('visible');
     infoCloseBtn.classList.remove('visible');
     if (updateHash !== false && (window.location.hash || '').startsWith('#about')) {
@@ -141,41 +270,56 @@ function hideInfo(updateHash, deferLayout) {
     }
 }
 
+/** The about button and the I key: open or close, with the press shown on whichever control does it. */
+function toggleInfo(flash) {
+    if (infoIsOpen()) {
+        if (flash) _flashInfoClose();
+        closeInfo();
+    } else {
+        if (flash) _flashButton('info-btn');
+        openInfo();
+    }
+}
 
-/* Close the panel, but give the strip back only once the press that closed it is over. The panel now insets the
-   page rather than covering it, so --main-inset moves main, the list, the grid and the corner controls. */
-function _hideInfoOnRelease() {
-    hideInfo(true, true);
-    const settle = () => {
-        window.removeEventListener('mouseup', settle);
-        window.removeEventListener('touchend', settle);
-        window.removeEventListener('touchcancel', settle);
-        window.removeEventListener('blur', settle);
-        // A frame late on purpose: click is dispatched straight after mouseup, and moving the page between the two is the whole problem.
-        requestAnimationFrame(() => _setInfoOpen(false));
+
+/* A press outside the panel closes it, and that is all the press does. It closes at once, exactly as the × and
+   Escape do, so the view and the tag pane slide back on the panel's own clock. But the view starts moving under a
+   pointer that is still down, and the click this press ends in would land on whatever has slid there, so that one
+   click is swallowed. Released by the next press as well as by a timeout, so a press that never became a click (a
+   drag, a long hold) can't eat a later one. */
+function _closeInfoFromOutsidePress() {
+    closeInfo(true);
+    let timer = 0;
+    const release = () => {
+        clearTimeout(timer);
+        window.removeEventListener('click', swallow, true);
+        window.removeEventListener('pointerdown', release, true);
     };
-    window.addEventListener('mouseup', settle);
-    window.addEventListener('touchend', settle);
-    window.addEventListener('touchcancel', settle);
-    window.addEventListener('blur', settle);
+    const swallow = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        release();
+    };
+    window.addEventListener('click', swallow, true);
+    // Armed after this press's own pointerdown has passed, which fired before the mousedown or touchstart that got here.
+    window.addEventListener('pointerdown', release, true);
+    timer = setTimeout(release, 1500);
 }
 
 // Close info overlay when clicking outside
 ['mousedown','touchstart'].forEach(evt => {
     document.addEventListener(evt, (e) => {
-        if (!infoOverlay.classList.contains('visible')) return;
+        if (!infoIsOpen()) return;
         if (e.target.closest && (e.target.closest('#info-overlay') || e.target.closest('#info-overlay-close') || e.target.closest('#info-btn'))) return;
-        /* The two controls that ride --main-inset are left alone entirely rather than deferred: they travel the full width of the panel, so even the release-deferred move would take them out from under the pointer before the click. */
+        /* The view switcher is left alone: its press is a request for another view, which closes the panel on its own (see switchToListView), and swallowing its click would lose it. Only reachable on a phone: on desktop the shield covers it while the panel is open. */
         if (e.target.closest && e.target.closest('#mode-btn')) return;
-        _hideInfoOnRelease();
+        _closeInfoFromOutsidePress();
     }, { passive: true });
 });
-document.getElementById('info-btn').addEventListener('click', () => {
-    if (infoOverlay.classList.contains('visible')) hideInfo();
-    else showInfo();
-});
+// No flash here: the press itself already lit the button (see _attachHeldActive).
+document.getElementById('info-btn').addEventListener('click', () => toggleInfo(false));
 
-infoCloseBtn.addEventListener('click', () => hideInfo());
+infoCloseBtn.addEventListener('click', () => closeInfo());
 
 // Prevent scroll/zoom passthrough and drag when overlay is visible
 infoOverlay.addEventListener('wheel', (e) => e.stopPropagation(), { passive: false });
@@ -188,13 +332,32 @@ infoOverlay.addEventListener('touchstart', (e) => e.stopPropagation(), { passive
    before this they had to travel back to the × to say the same thing. wheel rather than scroll, because the map
    does not scroll at all: a wheel there is a zoom, and a scroll listener would miss the one view where the panel
    takes the most room. */
-if (!isMobile) {
+{
+    // Desktop only, by the mode at the time of the wheel rather than at load, since the mode can change.
     window.addEventListener('wheel', (e) => {
-        if (!document.body.classList.contains('info-open')) return;
+        if (isMobile || !document.body.classList.contains('info-open')) return;
         const t = e.target;
         if (t && t.closest && t.closest('#info-overlay')) return;
-        hideInfo(true);
+        closeInfo(true);
     }, { passive: true });
+    /* Over the shield the wheel only closes. Stopped here, or it would bubble on to the map's zoom (a window
+       listener) and chain to the body, which scrolls the list and the grid. And a trackpad keeps sending its
+       momentum after the first event, by which time the shield is gone, so the rest of that gesture is swallowed
+       too: in the capture phase, before anything else hears it, until the wheel has been quiet for a moment. */
+    const shield = document.getElementById('info-shield');
+    let quietTimer = 0;
+    const swallowWheel = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        clearTimeout(quietTimer);
+        quietTimer = setTimeout(() => window.removeEventListener('wheel', swallowWheel, { capture: true }), 250);
+    };
+    if (shield) shield.addEventListener('wheel', (e) => {
+        if (isMobile) return;
+        swallowWheel(e);
+        window.addEventListener('wheel', swallowWheel, { capture: true, passive: false });
+        closeInfo(true);
+    }, { passive: false });
 }
 
 /* ══ WELCOME POPOVER ═════════════════════════════════════════════════════════
@@ -203,21 +366,22 @@ if (!isMobile) {
    and a card in front of what they asked for is in the way. */
 
 const _welcomeEl = document.getElementById('welcome');
-/* Read at load, before the boot's own handleHashChange can rewrite the address: by the time the atlas is ready to
-   show this, the hash may already say what the router made of it. */
-const _welcomeAddressWasEmpty = !(window.location.hash || '').replace(/^#/, '')
-    && !(window.location.search || '');
+/* Whether this load showed the card is decided by the small script after the card's markup (index_dev.html), so the
+   card is up at the first paint, while the atlas is still loading behind it. Its buttons' words fade in once the
+   atlas is ready (body.booting), and _hideWelcome waits for that too. */
 
 /** Whether the card is on screen. */
 function _welcomeOpen() {
     return !!_welcomeEl && !_welcomeEl.hidden;
 }
 
-/** Take the card away. Nothing is remembered: the greeting belongs to an address with nothing in it, and asking
- *  for that address again is asking for it again. */
+/** Take the card away. Nothing is remembered past this visit: the greeting belongs to an address with nothing in it,
+ *  and asking for that address again is asking for it again. The visit itself is noted (_noteVisit, index_dev.html),
+ *  so a page the browser ended and reloaded on its own comes back without the card. */
 function _hideWelcome() {
-    if (!_welcomeOpen()) return;
+    if (!_welcomeOpen() || _booting()) return;
     _welcomeEl.classList.remove('visible');
+    if (typeof window._noteVisit === 'function') window._noteVisit(true);
     const done = () => {
         if (!_welcomeEl) return;
         _welcomeEl.hidden = true;
@@ -225,48 +389,21 @@ function _hideWelcome() {
         _updateDocTitle();
     };
     if (_prefersReducedMotion()) done();
-    else _after('welcome.hide', done, _cssMs('--infoTrans', 450) + 40);
-}
-
-/** Show the card, if this load earned one. Called once, after the atlas has finished loading: over the loading
- *  overlay it would be a greeting on top of a spinner, and the reader would meet the atlas through it rather
- *  than beside it. */
-function _maybeShowWelcome() {
-    if (!_welcomeEl || !_welcomeAddressWasEmpty) return;
-    // A reader who has already started (a tag, a search, an item, the panel) is past being welcomed.
-    if ((window.location.hash || '').replace(/^#/, '')) return;
-
-    /* Bind the last two words of each paragraph. text-wrap: pretty and balance are both capped at a few lines by
-       the engines and measurably do nothing on a block this tall (seven lines on a phone, identical under either),
-       so the orphan is prevented outright rather than asked for. \s matches the bound space too, so this is
-       idempotent. */
-    _welcomeEl.querySelectorAll('#welcome-card p').forEach((p) => {
-        p.textContent = p.textContent.replace(/\s+(\S+)\s*$/, ' $1');
-    });
-
-    _welcomeEl.hidden = false;
-    /* The boot wrote the view into the title a moment ago; behind the card that view is not what the reader is
-       looking at yet, so the tab keeps the page's own name until they have come through (see _composeDocTitle). */
-    _updateDocTitle();
-    // Next frame, so the opacity has a state to travel from.
-    requestAnimationFrame(() => {
-        if (_welcomeOpen()) _welcomeEl.classList.add('visible');
-    });
-    /* Deliberately nothing is focused: focusing the primary action drew a focus ring around it the moment the card
-       appeared, which read as a glow on the one button. Escape is caught at the window, and Tab still reaches both
-       buttons, where the ring belongs. */
+    else _after('welcome.hide', done, _cssMs('--midTrans', 400) + 40);
 }
 
 if (_welcomeEl) {
     const more = document.getElementById('welcome-more');
     const start = document.getElementById('welcome-start');
     // "Learn More" hands the reader to the panel that holds the long version, and takes the card away behind it.
-    if (more) more.addEventListener('click', () => { _hideWelcome(); showInfo(); });
+    if (more) more.addEventListener('click', () => { if (!_booting()) openInfo(); });
     if (start) start.addEventListener('click', _hideWelcome);
     /* A press on the scrim says the same thing as "Start Exploring". Only on the scrim itself: a press that lands
        on the card is a press on the card, including the drag that selects a line of it. */
     _welcomeEl.addEventListener('click', (e) => {
-        if (e.target === _welcomeEl) _hideWelcome();
+        if (e.target !== _welcomeEl || _booting()) return;
+        if (start) _pressFeedback(start);
+        _hideWelcome();
     });
     // The card is over the map: keep its own wheel and drag off the camera underneath.
     _welcomeEl.addEventListener('wheel', (e) => e.stopPropagation(), { passive: false });
@@ -321,7 +458,71 @@ function _updateCancelButton() {
         (viewMode === 'grid' && gridSelectedId)
     );
     document.body.classList.toggle('has-cancel-target', hasTarget);
-    _updateShareButton();
+    _updateMastodonButton();
+}
+
+
+/* ══ MASTODON LINK ══════════════════════════════════════════════════
+   The collection posts one item a day to datavis.social, and the post's address comes back into items.json as the
+   item's `mastodon` object. Where an item has one, the open item carries a button out to it: the atlas is the
+   place the entry lives, and that thread is where it was said out loud, so the two should be one click apart.
+   Only the items that have been posted have one, which for now is the newest end of the collection working back. */
+
+const mastodonBtn = document.getElementById('mastodon-btn');
+
+/** The open item's post url, or '' when there is no open item or it has not been posted. The selection is read the
+ *  same way everywhere it can exist: the map's open item (and the phone's detail), a list row, a grid card. */
+function _mastodonUrl() {
+    const id = viewMode === 'monad' ? selectedMonadId
+        : viewMode === 'list' ? listSelectedId
+        : viewMode === 'grid' ? gridSelectedId
+        : null;
+    if (!id) return '';
+    const it = _getTagItemById()[id];
+    return (it && it.mastodon && it.mastodon.url) ? it.mastodon.url : '';
+}
+
+/** Whether the selected row or card is on screen at all, by the rule the tag cloud uses to stop leading with its
+ *  tags: any part of it overlapping the window. Desktop list and grid only — a map selection is always in view,
+ *  and on a phone a selection IS the full-screen detail. */
+function _mastodonItemInView() {
+    if (isMobile) return true;
+    if (viewMode === 'list' && listSelectedId) {
+        const row = listView.querySelector('.list-item.selected');
+        if (!row) return false;
+        const r = row.getBoundingClientRect();
+        return r.bottom >= 0 && r.top <= window.innerHeight;
+    }
+    if (viewMode === 'grid' && gridSelectedId) {
+        return _gridCardsNear(0).some(p => p.id === gridSelectedId);
+    }
+    return true;
+}
+
+/** Show the button while the open item has a post, faded out while that selection is scrolled out of view.
+ *  Called from _updateCancelButton, which nearly every state change passes through, and on scroll below. */
+function _updateMastodonButton() {
+    if (!mastodonBtn) return;
+    const has = !!_mastodonUrl();
+    document.body.classList.toggle('has-mastodon-target', has);
+    mastodonBtn.classList.toggle('mastodon-off-screen', has && !_mastodonItemInView());
+}
+
+// Scrolling the list or the grid moves the selection in and out of view; one check per frame at most.
+window.addEventListener('scroll', () => {
+    if (isMobile || (viewMode !== 'list' && viewMode !== 'grid')) return;
+    if (!document.body.classList.contains('has-mastodon-target')) return;
+    if (!_pending('mastodon.inView')) _onFrame('mastodon.inView', _updateMastodonButton);
+}, { passive: true });
+
+if (mastodonBtn) {
+    mastodonBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const url = _mastodonUrl();
+        if (!url) return;
+        // noopener: the post opens as its own page, with no handle back to this one.
+        window.open(url, '_blank', 'noopener');
+    });
 }
 
 
@@ -332,6 +533,9 @@ const searchIcon = document.getElementById('search-icon');
 
 /** Open search. */
 function openSearch() {
+    /* The about panel closes as the box opens: the focus handler below does the same for Tab, but a focus() call
+       raises no focus event while the window itself is unfocused, and the shortcut should not wait on it. */
+    if (infoIsOpen()) closeInfo(true);
     // The box grows leftwards from a fixed right edge, so the loupe that was just pressed slides away from under the pointer. The cross sits where it was, and takes the press with it.
     _pressFeedback(document.getElementById('search-cancel-btn'));
     searchBox.classList.add('open');
@@ -350,23 +554,44 @@ let _searchFitCtx = null;
 function _fitSearchBox() {
     const q = searchInput.value;
     if (!q || !searchBox.classList.contains('open')) {
-        searchBox.style.removeProperty('--search-fit-w');
+        document.documentElement.style.removeProperty('--search-fit-w');
         if (searchBox.classList.contains('search-fit')) searchBox.classList.remove('search-fit');
+        document.body.classList.remove('search-overflow', 'search-scrolled');
         return;
     }
     const cs = getComputedStyle(searchInput);
     _searchFitCtx = _searchFitCtx || document.createElement('canvas').getContext('2d');
     _searchFitCtx.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
     // Loupe, text, the input's padding (which makes room for the cross), and 12px of air between the text and the cross.
+    // (The room for the cross is the cross's own width, not the padding as it is now: an overflowing query is given
+    // less, see below, and measured by that it would count as fitting again.)
+    const cross = document.getElementById('search-cancel-btn').offsetWidth || parseFloat(cs.paddingRight);
     const need = searchIcon.offsetWidth + _searchFitCtx.measureText(q).width
-        + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 12;
+        + parseFloat(cs.paddingLeft) + cross + 12;
     const info = document.getElementById('info-btn').getBoundingClientRect();
     const edge = _cssLengthPx(document.documentElement, '--edge');
     const room = searchBox.getBoundingClientRect().right - (info.width ? info.right : 0) - edge;
-    searchBox.style.setProperty('--search-fit-w', Math.ceil(Math.min(need, room)) + 'px');
+    /* On the root rather than on the box. The box reads it by inheritance exactly as it did, and so can anything
+       else that has to know how much room this corner is taking: the datavis.social button stands to the left of
+       the open field and travels with it as a query grows. */
+    document.documentElement.style.setProperty('--search-fit-w', Math.ceil(Math.min(need, room)) + 'px');
     if (!searchBox.classList.contains('search-fit')) searchBox.classList.add('search-fit');
+    /* A query longer than the box can grow to (the window's width, less the buttons on the left, which the
+       stylesheet may cap further): the stylesheet then lets it run on under the cross, which is translucent and
+       blurs it, so the query is seen to continue rather than to end at the cross. See body.search-overflow. */
+    const cap = parseFloat(getComputedStyle(searchBox).maxWidth);
+    document.body.classList.toggle('search-overflow', need > Math.min(room, isFinite(cap) ? cap : Infinity) + 1);
+    _onFrame('search.scrolled', _markSearchScrolled);
 }
 function _scheduleSearchFit() { _onFrame('search.fit', _fitSearchBox); }
+/* Whether the query is scrolled along inside the field, as it is while the end of a long one is being typed: its
+   beginning is then out of sight on the left, and the stylesheet fades the text out towards the loupe to say so
+   (body.search-scrolled), as it fades under the cross on the right. Looked at after anything that can move it. */
+function _markSearchScrolled() {
+    document.body.classList.toggle('search-scrolled', searchBox.classList.contains('open') && searchInput.scrollLeft > 1);
+}
+['scroll', 'input', 'keyup', 'click', 'focus', 'blur', 'select'].forEach((type) =>
+    searchInput.addEventListener(type, () => _onFrame('search.scrolled', _markSearchScrolled)));
 searchInput.addEventListener('input', _scheduleSearchFit);
 window.addEventListener('resize', _scheduleSearchFit);
 if (document.fonts) document.fonts.ready.then(_scheduleSearchFit);
@@ -424,18 +649,9 @@ function closeSearch() {
     _updateCancelButton();
 
     if (viewMode === 'list') {
-        // Keep list hash semantics: selection > tag > plain list
-        const t = (listSelectedId || '').trim();
-        if (t) {
-            _writeAddress({ view: 'list', t }, true);
-            _updateDocTitle();
-        } else if (activeTag) {
-            _writeAddress({ view: 'list', t: activeTag }, true);
-            _updateDocTitle();
-        } else {
-            _writeAddress({ view: 'list' }, false);
-            _updateDocTitle();
-        }
+        // The query is gone from the address; an open row and a tag stay in it.
+        _updateListHash(true, !!(listSelectedId || activeTag));
+        _updateDocTitle();
         // Search state is already cleared, so this folds the previously hidden rows back in around a stable anchor instead of an abrupt rebuild and jump to the top.
         _animateListFilter();
         _scheduleTagCloudUpdate(true);
@@ -493,6 +709,57 @@ searchBox.addEventListener('click', (e) => {
     }
 });
 
+/* ── An item key typed into search ─────────────────────────────────────────────
+   A query that is exactly an item's key (the BibTeX citation key, any case) names one item, so it selects it in
+   the view the reader is in, inside the search as a click on its one result would: the list's row opens, the
+   grid's card, the map's detail (on a phone, the shared detail, by the same paths a tap takes), and the address
+   gains the item beside the query. A key that also begins a longer key (bhargava2016data, bhargava2016databasic)
+   could be the longer one half typed, so that one waits for Enter. */
+let _searchKeyIds = null;
+function _searchKeyMatch(query, enter) {
+    const q = (query || '').trim().toLowerCase();
+    if (q.length < 2) return null;
+    if (!_searchKeyIds || _searchKeyIds.n !== items.length) {
+        _searchKeyIds = { n: items.length, byLower: new Map(items.map(it => [it.id.toLowerCase(), it.id])) };
+    }
+    const id = _searchKeyIds.byLower.get(q);
+    if (!id) return null;
+    if (!enter) {
+        for (const k of _searchKeyIds.byLower.keys()) if (k !== q && k.startsWith(q)) return null;
+    }
+    return id;
+}
+
+/** Select the item a typed key names, in the view on screen. A selection it already has is left alone: the list's
+ *  and the grid's selections toggle, so asking again would close it. */
+function _selectSearchedKey(id) {
+    if (!id || (searchInput.value || '').trim().toLowerCase() !== id.toLowerCase()) return;   // the box has moved on
+    // On a phone the item opens over the view: the keyboard goes first, or it stays up over the detail.
+    if (isMobile) searchInput.blur();
+    if (viewMode === 'list') {
+        if (listSelectedId !== id) setListSelection(id, true, true, true, true, 'center');
+        return;
+    }
+    if (viewMode === 'grid') {
+        if (gridSelectedId !== id) _gridSelect(id, { scroll: 'center' });
+        return;
+    }
+    if (viewMode === 'map' || viewMode === 'search') {
+        searchInput.blur();
+        // As a tap on the item's picture: on a phone it travels into the detail (item.js, _itemBridge).
+        if (isMobile && typeof _itemBridge === 'function' && _itemBridge(id, () => switchToMonadView(id, true, false), true)) return;
+        switchToMonadView(id);
+    }
+}
+
+/** After the search itself has been applied: select the item, once the view has settled when it has just been
+ *  switched or refolded under it (the map's search view, the list's fold), so the two moves do not run at once. */
+function _queueSearchedKey(id, delay) {
+    _cancel('search.keySelect');
+    if (!id) return;
+    _after('search.keySelect', () => _selectSearchedKey(id), delay || 0);
+}
+
 searchInput.addEventListener('input', (e) => {
     const raw = (e.target.value || '');
     const query = raw.trim();
@@ -502,6 +769,8 @@ searchInput.addEventListener('input', (e) => {
     if (_tagsInSearchBox() && query.startsWith('#')) {
         const tag = query.slice(1).trim();
 
+        // A search still waiting on an earlier keystroke would read this "#tag" as its query.
+        _cancel('search.input');
         // Clear full-text search state (tag filters are a separate mode).
         searchQuery = '';
         searchScores = {};
@@ -528,7 +797,7 @@ searchInput.addEventListener('input', (e) => {
                 _writeAddress({ view: 'list' }, false);
                 _updateDocTitle();
             }
-            _scrollListToTop(330);
+            _scrollListToTop(MID_MS);
         } else if (viewMode === 'grid') {
             renderGrid(true);
             _gridScrollToTop();
@@ -564,77 +833,96 @@ searchInput.addEventListener('input', (e) => {
     }
 
     // Debounce the heavy search computation + layout update
-    _after('search.input', () => {
-        const currentQuery = (searchInput.value || '').trim();
-        const isEffectiveSearch = currentQuery.length >= 2;
+    _after('search.input', () => _runSearchInput(false), 500);
+});
 
-        // Full-text search and tag filter are distinct: entering search clears tag filter
-        if (activeTag) {
-            activeTag = '';
-            _applyTagFilterToMap();
-            _syncTagToSearchBox();
-        }
+/** The search as typed so far, applied to the view on screen. enter: the reader pressed Enter, which settles a key
+ *  that could still be the start of a longer one (_searchKeyMatch). */
+function _runSearchInput(enter) {
+    const currentQuery = (searchInput.value || '').trim();
+    const isEffectiveSearch = currentQuery.length >= 2;
+    const keyId = _searchKeyMatch(currentQuery, enter);
 
-        if (viewMode === 'list') {
-            searchQuery = isEffectiveSearch ? currentQuery : '';
-            searchScores = isEffectiveSearch ? computeSearchScores(currentQuery) : {};
-            // Search is a predicate over the permanent chronological DOM, so typing folds matches in and out around a stable anchor instead of rebuilding and jumping to the top. A selected row is pinned and collapsed as part of the fold.
-            _animateListFilterDeselecting();
+    const hidden = _hiddenOnMap();   // before the tag lets its items go
 
-            if (isEffectiveSearch) {
-                _writeAddress({ view: 'list', q: currentQuery }, false);
-                _updateDocTitle();
-                searchBox.classList.add('open');
-            } else {
-                _writeAddress({ view: 'list', ...(activeTag ? { t: activeTag } : {}) }, false);
-                _updateDocTitle();
-                searchBox.classList.add('open');
-            }
+    // Full-text search and tag filter are distinct: entering search clears tag filter
+    if (activeTag) {
+        activeTag = '';
+        _applyTagFilterToMap();
+        _syncTagToSearchBox();
+    }
 
-            _scheduleTagCloudUpdate(false);
-            return;
-        }
+    if (viewMode === 'list') {
+        searchQuery = isEffectiveSearch ? currentQuery : '';
+        searchScores = isEffectiveSearch ? computeSearchScores(currentQuery) : {};
+        // Search is a predicate over the permanent chronological DOM, so typing folds matches in and out around a stable anchor instead of rebuilding and jumping to the top. A selected row is pinned and collapsed as part of the fold.
+        _animateListFilterDeselecting();
 
-        if (viewMode === 'grid') {
-            // As in the list: a predicate over the kept DOM, the layout from the top.
-            searchQuery = isEffectiveSearch ? currentQuery : '';
-            searchScores = isEffectiveSearch ? computeSearchScores(currentQuery) : {};
-            renderGrid(true);
-            _gridScrollToTop();
-            _setHashForCurrentState(false);
+        if (isEffectiveSearch) {
+            _writeAddress({ view: 'list', q: currentQuery }, false);
             _updateDocTitle();
             searchBox.classList.add('open');
-            return;
+        } else {
+            _writeAddress({ view: 'list', ...(activeTag ? { t: activeTag } : {}) }, false);
+            _updateDocTitle();
+            searchBox.classList.add('open');
         }
 
-        if (viewMode === 'search') {
-            if (isEffectiveSearch) {
-                searchQuery = currentQuery;
-                searchScores = computeSearchScores(currentQuery);
-                triggerAnimation();
-                update();
-                history.replaceState(null, '', '#q:' + encodeURIComponent(currentQuery));
-                _updateDocTitle();
-                _scheduleTagCloudUpdate(false);
-            } else {
-                searchQuery = '';
-                searchScores = {};
-                switchToMapView(true, true, false);
-                _scheduleTagCloudUpdate(true);
-            }
-        } else if (isEffectiveSearch) {
-            switchToSearchView(currentQuery, true);
-            _scheduleTagCloudUpdate(true);
+        _scheduleTagCloudUpdate(false);
+        // After the fold the search just started, so the row opens into a list that has stopped moving.
+        _queueSearchedKey(keyId, SLOW_MS);
+        return;
+    }
+
+    if (viewMode === 'grid') {
+        // As in the list: a predicate over the kept DOM, the layout from the top.
+        searchQuery = isEffectiveSearch ? currentQuery : '';
+        searchScores = isEffectiveSearch ? computeSearchScores(currentQuery) : {};
+        renderGrid(true);
+        _gridScrollToTop();
+        _setHashForCurrentState(false);
+        _updateDocTitle();
+        searchBox.classList.add('open');
+        _queueSearchedKey(keyId, SLOW_MS);
+        return;
+    }
+
+    if (viewMode === 'search') {
+        if (isEffectiveSearch) {
+            searchQuery = currentQuery;
+            searchScores = computeSearchScores(currentQuery);
+            _settleReveals((it) => !(searchScores[it.id] > 0), MID_MS + 100);
+            triggerAnimation();
+            update();
+            _scatterIntoSearch(hidden);
+            history.replaceState(null, '', '#q:' + encodeURIComponent(currentQuery));
+            _updateDocTitle();
+            _scheduleTagCloudUpdate(false);
+            _queueSearchedKey(keyId, SLOW_MS);
         } else {
             searchQuery = '';
             searchScores = {};
-            _scheduleTagCloudUpdate(false);
+            switchToMapView(true, true, false);
+            _scheduleTagCloudUpdate(true);
         }
-    }, 500);
-});
+    } else if (isEffectiveSearch) {
+        switchToSearchView(currentQuery, true, null, hidden);
+        _scheduleTagCloudUpdate(true);
+        // The map gathers the results first; the item opens from where the search view put it.
+        _queueSearchedKey(keyId, SLOW_MS + 100);
+    } else {
+        searchQuery = '';
+        searchScores = {};
+        _scheduleTagCloudUpdate(false);
+    }
+}
 
 // Open the search box when the input receives focus (e.g. via Tab)
 searchInput.addEventListener('focus', () => {
+    /* Focus in the box is the reader turning to the atlas, so the about panel closes here, at the focus, rather
+       than later when the first query reaches update(): the shortcuts (F, Cmd/Ctrl+F), the loupe and Tab all
+       pass through this one place. The address is handed back, since nothing else sets it until a query is typed. */
+    if (infoIsOpen()) closeInfo(true);
     if (!searchBox.classList.contains('open')) {
         openSearch();
     }
@@ -706,6 +994,21 @@ searchInput.addEventListener('keydown', (e) => {
             closeSearch();
             return;
         }
+        // A key, including one that also begins a longer key: select it, applying the search first if it is not
+        // yet. Not re-applied when it is: in the list that refolds, closing the row it is about to open.
+        const keyId = _searchKeyMatch(q, true);
+        if (keyId) {
+            searchInput.blur();
+            const sel = viewMode === 'list' ? listSelectedId : viewMode === 'grid' ? gridSelectedId : selectedMonadId;
+            if (sel === keyId) return;
+            if (_pending('search.input') || (searchQuery || '') !== q) {
+                _cancel('search.input');
+                _runSearchInput(true);
+            } else {
+                _queueSearchedKey(keyId, 0);
+            }
+            return;
+        }
         // Nothing to submit: the search has been running as you type since the second character, so the results are
         // already behind the keyboard. What Enter can do is hand the screen back, and blurring the field is what
         // dismisses a soft keyboard.
@@ -726,7 +1029,7 @@ function _runSearchCancel(e) {
     /* The × is the reset, and an open info panel is part of what there is to reset. It doesn't close on its own
        here: this button stops mousedown from propagating, so the document-level outside-press handler never sees the
        press that reached it. */
-    if (_infoOverlayRef && _infoOverlayRef.classList.contains('visible')) hideInfo(false);
+    if (infoIsOpen()) closeInfo(false);
 
     // 0a. A detail opened from the list or the grid closes on its own and nothing else happens.
     if (isMobile && viewMode === 'monad' && _detailPanelPrefix()) {
@@ -761,6 +1064,8 @@ function _runSearchCancel(e) {
         searchInput.blur();
         closeSearch();
     }
+    // With nothing left to clear, a box marked open on the body alone would keep the × up over the reset view.
+    document.body.classList.remove('search-open');
 
     // 2. Clear tag filter
     const hadTag = !!activeTag;
@@ -800,8 +1105,18 @@ function _runSearchCancel(e) {
         switchToMapView();
     }
 
-    /* 6. On a phone, the reset returns the map to its overview rather than only to no filter. */
-    if (isMobile && viewMode === 'map' && (hadTag || _hadQuery)) _resetMapCamera();
+    /* 6. On a phone, the reset returns the map to its overview rather than only to no filter. A cleared tag has that
+       in hand already: _clearTagFilterKeepView's staged move resets the camera on its own clock, and resetting it
+       here as well, a beat ahead and with the touch's body.notransition still on, landed the whole move as a jump.
+       With its motion switched off the phone page changes at once anyway. */
+    if (isMobile && viewMode === 'map' && (hadTag || _hadQuery)) {
+        if (_still()) _resetMapCamera();
+        else if (!hadTag) {
+            _resumeTransitions();
+            triggerAnimation();
+            _resetMapCamera();
+        }
+    }
 
     _updateCancelButton();
 }
@@ -825,10 +1140,44 @@ searchCancelBtn.addEventListener('click', (e) => {
 
 // Shuffle: pick a random item (excluding the current one) and open it. Shared by
 // the shuffle button and the Alt/Option+Space shortcut so both behave identically.
+/* Shuffle in the list or the grid on a phone. With its motion on, the panel first scrolls to where the item sits,
+   brings it to the middle, and only once the scroll has come to rest opens it, so the picture grows into the detail
+   from its own place (the bridge, item.js) rather than the detail arriving over a stretch of the panel that has
+   nothing to do with it. A touch while the panel is travelling is the reader taking over: the opening is dropped.
+   With the motion off, or nothing of the item's on screen to travel to, it opens at once as before. */
+let _shuffleScrollToken = 0;
+function _shuffleOpenInPanel(id, panel) {
+    const el = document.scrollingElement;
+    const img = (typeof _viewPicture === 'function') ? _viewPicture(id) : null;
+    const r = img ? img.getBoundingClientRect() : null;
+    if (!el || !r || !(r.height > 0.5) || _still() || _prefersReducedMotion()) { _openMobileItemDetail(id, panel); return; }
+    const vh = window.innerHeight || 1;
+    const max = Math.max(0, el.scrollHeight - vh);
+    const want = Math.max(0, Math.min(max, Math.round(el.scrollTop + r.top + r.height / 2 - vh / 2)));
+    if (Math.abs(want - el.scrollTop) < 2) { _openMobileItemDetail(id, panel); return; }
+    const token = ++_shuffleScrollToken;
+    const abandon = () => { _shuffleScrollToken++; };
+    const done = () => window.removeEventListener('touchstart', abandon);
+    window.addEventListener('touchstart', abandon, { passive: true });
+    window.scrollTo({ top: want, behavior: 'smooth' });
+    const t0 = performance.now();
+    let last = el.scrollTop, settled = 0;
+    const check = () => {
+        if (token !== _shuffleScrollToken || viewMode !== panel) { done(); return; }
+        const y = el.scrollTop;
+        settled = Math.abs(y - last) < 0.5 ? settled + 1 : 0;
+        last = y;
+        // At rest for two looks in a row, or given up on after a while (a scroll the browser cut short).
+        if (settled >= 2 || performance.now() - t0 > 2500) { done(); _openMobileItemDetail(id, panel); return; }
+        _after('shuffle.panelScroll', check, 50);
+    };
+    _after('shuffle.panelScroll', check, 100);
+}
+
 function _doShuffle() {
     /* Same reason as the × in _runSearchCancel: every .ui-btn carries a mousedown stopPropagation (see the drag
        guard near the press-feedback block), so the document-level outside-press close never hears this button. */
-    if (_infoOverlayRef && _infoOverlayRef.classList.contains('visible')) hideInfo(false);
+    if (infoIsOpen()) closeInfo(false);
 
     // Shuffle picks from the whole collection, so a tag filter or a search goes first, in every view. The views below
     // then build from the unfiltered state, and the address they write carries no filter to come back to.
@@ -846,7 +1195,7 @@ function _doShuffle() {
         const randomId = pool[Math.floor(Math.random() * pool.length)];
         if (!randomId) return;
         // A phone opens the shared detail rather than expanding the card, as a tap does: the branch below does the same for the list. Both filters have just been cleared, so the hash is the bare panel plus the new id.
-        if (isMobile) { _openMobileItemDetail(randomId, 'grid'); return; }
+        if (isMobile) { _shuffleOpenInPanel(randomId, 'grid'); return; }
         _gridSelect(randomId, { scroll: 'center', animate: !isMobile });
         return;
     }
@@ -855,18 +1204,21 @@ function _doShuffle() {
     if (viewMode === 'list') {
         listSelectedId = null;
 
+        /* With its motion on, a phone travels to the item in the list as it is and opens it from there
+           (_shuffleOpenInPanel), so the list is only rebuilt when a filter has just come off it. */
+        const _travel = isMobile && !_still() && !_prefersReducedMotion();
         // Mobile: reset scroll to 0 BEFORE rendering, or the user sees a jump from the old scrollTop to the new selection that iOS Safari can render as animated motion. Snapping only ever runs 0 to target, with the row's resolution work hidden behind body.list-instant.
-        if (isMobile) {
+        if (isMobile && !_travel) {
             window.scrollTo(0, 0);
             document.body.classList.add('list-instant');
         }
 
-        renderList();
+        if (!_travel || hadFilter) renderList();
 
         const pool = (listOrderIds && listOrderIds.length) ? listOrderIds : items.map(i => i.id);
         const randomId = pool[Math.floor(Math.random() * pool.length)];
         // A phone opens the shared detail rather than expanding the row in place, as a tap does.
-        if (isMobile && randomId) { _openMobileItemDetail(randomId, 'list'); return; }
+        if (isMobile && randomId) { _shuffleOpenInPanel(randomId, 'list'); return; }
         // Shuffle, the same case as a hash jump: nowhere the reader was, so centre what they land on.
         if (randomId) setListSelection(randomId, true, true, true, true, 'center');
         return;
@@ -941,12 +1293,16 @@ function _walkToggle() { if (_walkOn) _walkStop(); else _walkStart(); }
 /* Shift held is the walk offered: the button says so while the modifier is down, and says what it normally does
    the moment it comes up. Read off the event rather than tracked, so a Shift released over another window, or a
    press that never reached us, cannot leave the wrong label behind; the blur is the same guard for a window that
-   goes away mid-press. */
+   goes away mid-press.
+   This is the case the atlas's own tooltip was written for: the label is an element, so a pointer already resting
+   on the button sees it change in the same frame the modifier arrives. A native `title` could not be made to. */
 function _walkSyncShuffleTitle(down) {
     const el = document.getElementById('shuffle-btn');
     if (!el) return;
     const want = down ? SHUFFLE_WALK_TITLE : SHUFFLE_TITLE;
-    if (el.getAttribute('title') !== want) el.setAttribute('title', want);
+    if (el.getAttribute('data-tip') === want) return;
+    el.setAttribute('data-tip', want);
+    _tipRefresh(el);
 }
 window.addEventListener('keydown', (e) => _walkSyncShuffleTitle(!!e.shiftKey));
 window.addEventListener('keyup', (e) => _walkSyncShuffleTitle(!!e.shiftKey));
@@ -973,7 +1329,16 @@ document.getElementById('shuffle-btn').addEventListener('click', (e) => {
 function _syncViewSwitcher() {
     const btn = document.getElementById('mode-btn');
     if (!btn) return;
-    const cur = _currentViewSeg();
+    /* On a phone an open item is a mode of its own, whichever view it was opened in, and by the mode alone the
+       map's segment was the one lit: seen while the switcher fades as an item chosen on the trail opens, and over the
+       trail when it is brought up from an item. There the segment is the view the address names, the one the item
+       closes back to (under the trail, the address the trail came up over). */
+    let cur = _currentViewSeg();
+    if (isMobile && viewMode === 'monad') {
+        const a = _parseAddress();
+        const v = a.trails && typeof _trailUnderView === 'function' ? _trailUnderView() : a.view;
+        cur = v === 'list' || v === 'grid' ? v : 'map';
+    }
     btn.querySelectorAll('.view-seg').forEach((seg) => {
         const on = seg.getAttribute('data-view') === cur;
         seg.classList.toggle('active', on);
@@ -987,6 +1352,12 @@ const modeBtn = document.getElementById('mode-btn');
 function _switchViewTo(target) {
     const cur = _currentViewSeg();
     if (!target || target === cur) return;
+    /* The about panel goes the moment the switch is asked for, not when the bridge reaches its midpoint and the
+       view function closes it (switchToListView and the others still do, for their other callers): on that clock
+       the panel sat open a beat after the key or the press. The hash is left to the switch, which sets it. */
+    if (infoIsOpen()) closeInfo(false);
+    // The switch writes its address after the bridge's first stage, outside this gesture: take the history entry now, while the click still counts as one (see _reserveHistoryEntry).
+    _reserveHistoryEntry();
     // A selection scrolled out of view is not carried: taking it into the next view (its monad, its list row, its grid card) would open something the reader no longer has in front of them.
     _dropSelectionOutOfView();
     if (target === 'grid') {
@@ -1126,7 +1497,7 @@ function _lbExitCueT() {
 
 
 // Lightbox exit cues: fade in only the UI controls actually visible behind the lightbox, so overlapping controls (search loupe plus cancel cross) don't blend.
-const _LB_CUE_IDS = ['info-btn','shuffle-btn','mode-btn','search-box','search-cancel-btn','share-btn'];
+const _LB_CUE_IDS = ['info-btn','shuffle-btn','mode-btn','search-box','search-cancel-btn','mastodon-btn', 'trail-btn'];
 
 /** Helper: lb clear exit cue targets. */
 function _lbClearExitCueTargets() {
@@ -1173,11 +1544,12 @@ function _lbSetExitCueTargets() {
         if (cancelBtn) cancelBtn.classList.add('lb-exit-hide');
     }
 
-    // The share button has nothing to do over the lightbox.
-    shareBtn.classList.add('lb-exit-hide');
+    // A link out of the atlas has nothing to do over the lightbox, which is the item's own image: it goes with the
+    // rest of the furniture and comes back when the image is dismissed.
+    if (mastodonBtn) mastodonBtn.classList.add('lb-exit-hide');
 
     // Other visible UI buttons (corners / helpers)
-    for (const id of ['info-btn','shuffle-btn','mode-btn']) {
+    for (const id of ['info-btn','trail-btn','shuffle-btn','mode-btn']) {
         const el = document.getElementById(id);
         if (_lbIsElementVisuallyActive(el)) el.classList.add('lb-exit-cue-target');
     }
@@ -1840,8 +2212,8 @@ function closeLightbox(immediate) {
     // Everything that was only hidden BEHIND the backdrop comes back now, on the backdrop's own clock. lightbox-active stays until the clone has landed, for the source image alone.
     document.body.classList.add('lightbox-closing');
 
-    // Wait for the full close shrink (transform var(--uiTrans)) to finish, plus a frame, before snapping back.
-    _after('lightbox.close', () => _lbFinishClose(clone, srcImg), UI_TRANS_MS + 30);
+    // Wait for the full close shrink (transform var(--slowTrans)) to finish, plus a frame, before snapping back.
+    _after('lightbox.close', () => _lbFinishClose(clone, srcImg), SLOW_MS + 30);
 }
 
 // Backdrop click/tap closes lightbox
@@ -1852,109 +2224,6 @@ lightboxEl.addEventListener('mousedown', (e) => e.stopPropagation());
 lightboxEl.addEventListener('touchstart', (e) => e.stopPropagation(), { passive: true });
 lightboxEl.addEventListener('touchmove', (e) => { e.preventDefault(); e.stopPropagation(); }, { passive: false });
 
-/* ══ SHARE ═════════════════════════════════════════════════════════════════════
-   The selected item, shared through the system share sheet (Web Share API) where the browser has one, and
-   otherwise copied to the clipboard as the same text. The button sits left of the × while an item is selected,
-   and steps aside when the search box is open as a pill (see the #share-btn rules). */
-
-const shareBtn = document.getElementById('share-btn');
-
-/** The item a share would send: the open item on the map (and the phone's detail), or the selected list row or
- *  grid card. null when nothing is selected. */
-function _shareItem() {
-    const id = viewMode === 'monad' ? selectedMonadId
-        : viewMode === 'list' ? listSelectedId
-        : viewMode === 'grid' ? gridSelectedId
-        : null;
-    return id ? (_getTagItemById()[id] || null) : null;
-}
-
-/** Whether the selected row or card is on screen at all, by the rule the tag cloud uses to stop leading with its tags
- *  (_getVisibleIdsForTagCloud): any part of it overlapping the window. Desktop list and grid only: a map selection is
- *  always in view, and on a phone a selection is the full-screen detail. */
-function _shareItemInView() {
-    if (isMobile) return true;
-    if (viewMode === 'list' && listSelectedId) {
-        const row = listView.querySelector('.list-item.selected');
-        if (!row) return false;
-        const r = row.getBoundingClientRect();
-        return r.bottom >= 0 && r.top <= window.innerHeight;
-    }
-    if (viewMode === 'grid' && gridSelectedId) {
-        return _gridCardsNear(0).some(p => p.id === gridSelectedId);
-    }
-    return true;
-}
-
-/** Show the button while there is something to share, faded out while the selection is scrolled out of view.
- *  Called from _updateCancelButton, which nearly every state change passes through, and on scroll below. */
-function _updateShareButton() {
-    const has = !!_shareItem();
-    document.body.classList.toggle('has-share-target', has);
-    shareBtn.classList.toggle('share-off-screen', has && !_shareItemInView());
-}
-
-// Scrolling the list or the grid moves the selection in and out of view; one check per frame at most.
-window.addEventListener('scroll', () => {
-    if (isMobile || (viewMode !== 'list' && viewMode !== 'grid') || !document.body.classList.contains('has-share-target')) return;
-    if (!_pending('share.inView')) _onFrame('share.inView', _updateShareButton);
-}, { passive: true });
-
-/** The shared text: full title, authors, source and year, the item's own link, and where it was found. */
-function _shareText(it) {
-    const here = window.location.origin + window.location.pathname + _formatAddress({ i: it.id });
-    const lines = [it.title, it.authors, _sourceLine(it), it.url].filter(Boolean);
-    return lines.join('\n') + '\n\nvia Data in Dialogue: ' + here;
-}
-
-/** Copy text to the clipboard. The async Clipboard API needs a secure context, which a page on a local network
- *  address over plain http is not, so the old selection-and-copy route stands behind it. */
-async function _copyText(text) {
-    if (navigator.clipboard && window.isSecureContext) {
-        try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* fall through */ }
-    }
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.setAttribute('readonly', '');
-    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none;';
-    document.body.appendChild(ta);
-    ta.select();
-    let ok = false;
-    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
-    ta.remove();
-    return ok;
-}
-
-async function _doShare(e) {
-    if (e) e.stopPropagation();
-    const it = _shareItem();
-    if (!it) return;
-    const text = _shareText(it);
-    if (navigator.share) {
-        try {
-            // Text only: it already opens with the title, and targets that are handed a title as well (Chrome's, among
-            // others) put it in front of the text, so it arrived twice.
-            await navigator.share({ text });
-            return;
-        } catch (err) {
-            // Dismissing the sheet is an answer, not a failure: nothing more to do.
-            if (err && err.name === 'AbortError') return;
-            // Anything else (no share target, a refused payload): copy instead.
-        }
-    }
-    if (await _copyText(text)) {
-        // The tick is the only sign the copy happened, so it stays long enough to be seen.
-        shareBtn.classList.add('share-copied');
-        _after('share.copied', () => shareBtn.classList.remove('share-copied'), 1400);
-    }
-}
-shareBtn.addEventListener('click', _doShare);
-// Without a share sheet the button's whole job is copying, so its glyph and title say that.
-if (!navigator.share) {
-    shareBtn.classList.add('share-no-api');
-    shareBtn.title = 'Copy this item';
-}
-
 /* ══ BUTTON PRESS FEEDBACK ═══════════════════════════════════════════════════
    Shared by every .ui-btn. */
 // Prevent all UI buttons from triggering drag
@@ -1963,7 +2232,7 @@ document.querySelectorAll('.ui-btn').forEach(el => {
 });
 
 // Held active-state feedback: CSS :active only persists while the user is physically pressing, so a quick tap flashes for milliseconds and reverts before the view transition even starts.
-const _RECENT_PRESS_MS = 750;
+const _RECENT_PRESS_MS = SLOW_MS;
 /* Not the search box: the press that opens it is answered by the box itself growing into the open field, and an
    inverted loupe held over that read as lagging behind the box it had just opened. */
 const _recentPressTargets =
@@ -1977,7 +2246,16 @@ function _pressFeedback(el) {
     el._recentPressTimer = setTimeout(() => {
         el._recentPressTimer = null;
         el.classList.remove('recent-press');
-    }, _RECENT_PRESS_MS);
+    }, _recentPressMs(el));
+}
+/* The info button travels with the panel it opens and turns into the close on the way, so the press that opens it
+   is held only as long as the slide leaves room for the fade back: the cross is at its own colour as the panel
+   lands, rather than surfacing from the inversion half a second after. The press that closes it keeps the full
+   hold, so the highlight lingers and then gives way to the info glyph. Read at the press, before the click flips
+   the panel. */
+function _recentPressMs(el) {
+    if (el.id !== 'info-btn' || document.body.classList.contains('info-open')) return _RECENT_PRESS_MS;
+    return Math.max(0, _cssMs('--midTrans', 400) - _cssMs('--quickTrans', 200));
 }
 /** Flash whichever control actually closes the about panel. It is not the same element in both layouts. */
 function _flashInfoClose() {
@@ -2014,3 +2292,16 @@ document.addEventListener('mousedown', (e) => {
         '.ui-btn, #mode-btn, .view-seg, #search-icon, #search-box, #tag-sidebar');
     if (ctrl && !e.target.closest('#search-input')) e.preventDefault();
 });
+
+/* ── Mode switch ─────────────────────────────────────────────────────────────
+   The controls' part of starting the views afresh (see _coreResetForModeSwitch): the search box goes back to shut
+   and empty (the router opens it again for a query in the address), and the label and the walk stop. The welcome
+   card is left as it is: it belongs to the visit, not to the mode. */
+function _componentsResetForModeSwitch() {
+    _tipHide();
+    _walkStop();
+    searchInput.value = '';
+    searchBox.classList.remove('open', 'search-fit');
+    document.documentElement.style.removeProperty('--search-fit-w');
+    _searchFitKey = '';
+}

@@ -1,6 +1,6 @@
 /* ══ CORE ═══════════════════════════════════════════════════════════════════
    Shared state and machinery that every view relies on. The app is a set of plain scripts that share one global
-   scope, loaded in order by the loader in index.html:
+   scope, loaded in order by the loader in index_dev.html:
 
      core.js         this file: timers, shared helpers, app state, tag filter, image tiers, routing and the
                      address, search index, item DOM factory, detail contraction, panel scrolling,
@@ -11,16 +11,20 @@
      list.js         list view
      grid.js         grid view
      tag.js          tag cloud in the sidebar, and the list's curves to it (desktop only)
-     item.js         the phone's full-screen item detail (loaded on a phone only)
+     trail.js        the trail: the items selected so far, and the view that shows them
+     item.js         the phone's full-screen item detail (loaded in both modes, used on a phone)
      main.js         fetches items.json and starts the app; loaded last
 
    Code at the top level of a file may only use what is declared in the same file or an earlier one; a function
    body can use anything, since it only runs once all files are in. Search for a heading in CAPITALS to jump to it. */
 
-const UI_TRANS_MS = 750;
-const UI_HOVER_MS = 188;
+/* Three lengths for everything that moves or fades, each twice the one before: quick for hover and press feedback
+   and small fades, mid for a fade or a short move, slow for the layout's own moves. Written to the stylesheet as
+   --quickTrans, --midTrans and --slowTrans at boot (_syncUiCssVars). */
+const QUICK_MS = 200;
+const MID_MS = 400;
+const SLOW_MS = 800;
 const UI_EASE = 'ease-in-out';
-const NETVIS_FADE_MS = Math.max(80, Math.round(UI_HOVER_MS * 0.6));
 
 /* ══ TIMER REGISTRY ════════════════════════════════════════════════════════ */
 
@@ -111,6 +115,50 @@ function _cancelGroup(group) {
     _timerGroups.delete(group);
 }
 
+/* ══ MODE HOOKS ═════════════════════════════════════════════════════════════
+   The mode (isMobile, index_dev.html) can change while the page is open (_switchMode, main.js). A value or a setting
+   that follows it is written once as a hook: the hook runs at once, where it is declared, and again after every
+   switch, in the order the hooks were declared, so one derived from another sees it already updated. */
+const _modeChangeHooks = [];
+function _onModeChange(fn) {
+    _modeChangeHooks.push(fn);
+    fn();
+}
+function _runModeChangeHooks() {
+    for (let i = 0; i < _modeChangeHooks.length; i++) _modeChangeHooks[i]();
+}
+
+/* ══ MOTION ON A PHONE ═════════════════════════════════════════════════════
+   The phone page used to change views, filters and the trail at once, with nothing travelling: the moves were
+   suspected of bringing mobile Safari down. Held sideways the same phone shows the desktop page with all of them
+   and stays up, so they are on for the phone page too. THE ONE SWITCH: set PHONE_MOTION to false and the phone
+   page is back to changing at once, everywhere. To try that on a phone without editing this file, open the page
+   once with ?motion=0 (or ?motion=1 to turn it back on): the choice is kept in that browser's local storage.
+   What reads it: _still() below, in the view switches (_stubRectSwitch, _gridRectSwitch, _modeBridgeSelected), the
+   filter changes of the map, the grid and the list, and the trail (trail.js); and body.phone-motion in the
+   stylesheet. Opening an item on a phone is a page of its own and has no move to switch on. */
+const PHONE_MOTION = true;
+const _phoneMotion = (() => {
+    let on = PHONE_MOTION;
+    try {
+        const asked = new URLSearchParams(window.location.search).get('motion');
+        if (asked === '0' || asked === '1') localStorage.setItem('atlas.phoneMotion', asked);
+        const kept = localStorage.getItem('atlas.phoneMotion');
+        if (kept === '0' || kept === '1') on = kept === '1';
+    } catch (e) {}
+    return on;
+})();
+document.body.classList.toggle('phone-motion', _phoneMotion);
+/** True where changes happen at once rather than as a move: the phone page with its motion switched off. */
+function _still() { return isMobile && !_phoneMotion; }
+
+/** Drop every pending slot and group except the slots named: what a mode switch does before it rebuilds the views,
+ *  since anything still waiting was scheduled against the page being taken down. */
+function _cancelAllTimers(...keep) {
+    for (const slot of [..._timerSlots.keys()]) if (!keep.includes(slot)) _cancel(slot);
+    for (const group of [..._timerGroups.keys()]) _cancelGroup(group);
+}
+
 /* ══ SHARED HELPERS ════════════════════════════════════════════════════════
    Small things used by more than one file or subsystem, which is the only reason they are here rather than
    beside their callers. */
@@ -147,7 +195,7 @@ function _imgSrc(img) {
  *  it happens when _setSmallSrc runs before the element is connected. */
 function _hasRealSrc(img) {
     const cur = _imgSrc(img);
-    // The small tier arrives inline from items.json, so "real" can no longer mean "not
+    // The small tier arrives as data: URIs made from items.bin, so "real" can no longer mean "not
     // a data: URI": every small image is one. _STUB_SRC is a single shared
     // constant, so identity with it is the exact test.
     return !!cur && cur !== _STUB_SRC;
@@ -282,19 +330,6 @@ function _coincidentJitter(i, j) {
     return _jitterOut;
 }
 
-/** Jaccard overlap of two SORTED index lists, merged in O(|a|+|b|) instead of scanning a full one-hot vector.
- *  UMAP wants the distance (1 - this), the attraction matrix wants the similarity. */
-function _sortedOverlapRatio(a, b) {
-    let i = 0, j = 0, inter = 0;
-    while (i < a.length && j < b.length) {
-        if (a[i] === b[j]) { inter++; i++; j++; }
-        else if (a[i] < b[j]) i++;
-        else j++;
-    }
-    const union = a.length + b.length - inter;
-    return union === 0 ? 0 : inter / union;
-}
-
 // The classes that hide an item structurally (filtered out, off the ring, not yet revealed), as opposed to off screen.
 const _SUPPRESSED_HIDE_CLASSES = ['monad-zero', 'monad-low', 'search-hidden', 'tag-filtered-out', 'tag-transition-hide', 'monad-stagger-hide'];
 /** True when an article carries a class that legitimately strips its src, so
@@ -324,11 +359,10 @@ function _syncMonadNativeSize() {
 (function _syncUiCssVars(){
     const r = document.documentElement;
     if (!r) return;
-    r.style.setProperty('--uiTrans', UI_TRANS_MS + 'ms');
-    r.style.setProperty('--uiHoverTrans', UI_HOVER_MS + 'ms');
+    r.style.setProperty('--quickTrans', QUICK_MS + 'ms');
+    r.style.setProperty('--midTrans', MID_MS + 'ms');
+    r.style.setProperty('--slowTrans', SLOW_MS + 'ms');
     r.style.setProperty('--uiEase', UI_EASE);
-    // Used by the canvas opacity transition (time token, e.g. "150ms").
-    r.style.setProperty('--netvisFadeTrans', NETVIS_FADE_MS + 'ms');
 })();
 let items = [];
 
@@ -343,50 +377,12 @@ function _suppressHoverForTransition() {
     if (_netHoverId) _netSetHover(_netHoverId, false);
 }
 
-const _loadingOverlay = document.getElementById('loading-overlay');
-
-/** Show/hide the center loading indicator. */
-function _setLoading(isLoading) {
-    if (!_loadingOverlay) return;
-    const _ind = document.getElementById('loading-indicator');
-    if (isLoading) {
-        _loadingOverlay.classList.remove('hidden');
-        _loadingOverlay.setAttribute('aria-busy', 'true');
-    } else {
-        // Pin the indicator where the pulse currently is, then ease it out with the overlay's fade so it blends rather than snapping off.
-        if (_ind) {
-            const _cur = getComputedStyle(_ind).opacity;
-            _ind.style.animation = 'none';
-            _ind.style.opacity = _cur;
-            void _ind.offsetWidth; // commit the pinned value as the fade's start
-            _ind.style.transition = 'opacity 0.5s ease';
-            _ind.style.opacity = '0';
-        }
-        _loadingOverlay.classList.add('hidden');
-        _loadingOverlay.setAttribute('aria-busy', 'false');
-
-        // Remove the overlay on its OWN fade end (the indicator's transitionend also bubbles), with a timeout fallback for backgrounded tabs.
-        let _removed = false;
-        const _removeOverlay = function() {
-            if (_removed) return;
-            _removed = true;
-            _loadingOverlay.removeEventListener('transitionend', _onEnd);
-            if (_loadingOverlay.parentNode) {
-                _loadingOverlay.parentNode.removeChild(_loadingOverlay);
-            }
-        };
-        const _onEnd = function(e) {
-            if (e.target !== _loadingOverlay || e.propertyName !== 'opacity') return;
-            _removeOverlay();
-        };
-        _loadingOverlay.addEventListener('transitionend', _onEnd);
-        setTimeout(_removeOverlay, 800);
-    }
+/** Whether the atlas is still loading: the page is up from the first paint, its controls visible but resting
+ *  (body.booting in the stylesheet), and the view fills in once main.js has the collection. Read from the class
+ *  rather than main.js's _appBooted, so it can be asked before main.js has run. */
+function _booting() {
+    return document.body.classList.contains('booting');
 }
-
-
-// Start in loading state (main.js fetches and prepares items.json).
-_setLoading(true);
 
 
 // WebKit/Safari detection (desktop + iOS). Used for a few performance workarounds.
@@ -400,10 +396,10 @@ document.body.classList.toggle('is-embedded', isEmbedded);
 
 // Address-bar jank: the root font scales with vh, so a toolbar toggle reflows every rem-based dimension
 // mid-scroll. Read the px the stylesheet's calc() produced and pin that, re-pinning only on width change
-// (orientation).
+// (orientation). On any touch screen, a phone held sideways in the desktop atlas included.
 let _rootFontLastW = -1;
 function _pinRootFont() {
-    if (!isMobile) return; // desktop: leave the CSS calc() untouched
+    if (!isTouchFirst) return; // mouse or trackpad: leave the CSS calc() untouched
     const w = window.innerWidth || 0;
     if (!w || w === _rootFontLastW) return; // width unchanged → keep the pinned size
     _rootFontLastW = w;
@@ -413,30 +409,140 @@ function _pinRootFont() {
 }
 _pinRootFont();
 requestAnimationFrame(_pinRootFont); // retry once dimensions have settled
-/* Whether the last resize changed the width. On a touch screen a height-only resize is the browser's bars sliding in or
-   out while the page scrolls, and re-laying out the list, the grid or the detail for it made scrolling judder. The
-   first resize listener registered, so the others can read it for the same event. */
+/* Whether the last resize changed the width. On a touch screen a height-only resize while the reader scrolls is the
+   browser's bars sliding in or out, and re-laying out the list, the grid or the detail for it made scrolling judder;
+   in the desktop atlas on a touch screen it also held the list's anchor, whose scroll writes stopped the momentum.
+   The bars move only with a scroll the reader makes (a finger on the page and the momentum after it, or a trackpad),
+   so a height-only resize without one just before it is the window itself, a tablet's window resized from its top or
+   bottom edge, and is laid out like any other: skipping those left the tag pane at the height it was. A scroll the
+   app writes itself (the list pinning a selection, the resize anchor) does not count. The first resize listener
+   registered, so the others can read it for the same event. */
+/* ══ NO PAGE ZOOM ON A PHONE ═══════════════════════════════════════════════
+   The page is not meant to be zoomed by the browser (the map has its own zoom, and the root's touch-action allows
+   panning only), but mobile Safari zooms in all the same when something is tapped twice quickly, a corner button
+   for one, whatever the viewport tag and touch-action say. And with pinching ruled out there was no way back out,
+   not even a reload, which comes back at the same zoom. Two things, then.
+   The second of two quick taps is not left to the browser, which is what would zoom: its default is cancelled and
+   the click it would have made is made here instead, so a control tapped twice still answers twice. Only for taps:
+   a finger that moved was scrolling or dragging, and is left alone, as is a text field, which needs the tap to
+   take the caret.
+   And should the page be zoomed anyway (an earlier visit, another gesture), it is put back: writing the viewport
+   tag again with its scale pinned makes Safari return to it. */
+{
+    let tapAt = 0, tapX = 0, tapY = 0, downX = 0, downY = 0, moved = false, fingers = 0, taken = false;
+    const field = (t) => !t || !t.closest || !!t.closest('input, textarea, select, [contenteditable]');
+    const click = (e) => {
+        // As an event rather than t.click(): the finger is as often on a glyph, an SVG element, which has no click().
+        const c = e.changedTouches && e.changedTouches[0];
+        e.target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, view: window, clientX: c ? c.clientX : downX, clientY: c ? c.clientY : downY }));
+    };
+    /* The second tap is taken from the browser where it begins. Safari decides on its double tap from the touches
+       themselves, beside the page's events, and cancelling the touchend alone came too late to stop it: only a
+       cancelled touchstart keeps its own gestures out. Only a touch that lands soon after a tap and near it, which
+       is what a double tap is; a finger that then moves still drags the map, which the page does itself. */
+    window.addEventListener('touchstart', (e) => {
+        fingers = e.touches.length;
+        taken = false;
+        if (fingers !== 1) return;
+        downX = e.touches[0].clientX; downY = e.touches[0].clientY; moved = false;
+        if (performance.now() - tapAt < 400 && Math.hypot(downX - tapX, downY - tapY) < 40 && e.cancelable && !field(e.target)) {
+            e.preventDefault();
+            taken = true;
+        }
+    }, { passive: false, capture: true });
+    window.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 1 && Math.hypot(e.touches[0].clientX - downX, e.touches[0].clientY - downY) > 10) moved = true;
+    }, { passive: true, capture: true });
+    window.addEventListener('touchend', (e) => {
+        if (fingers !== 1 || e.touches.length || moved) { tapAt = 0; return; }
+        const now = performance.now(), quick = now - tapAt < 400;
+        tapAt = now; tapX = downX; tapY = downY;
+        // A touch taken at its start makes no click of its own: it is made here.
+        if (taken) { if (e.cancelable) e.preventDefault(); click(e); return; }
+        if (!quick || !e.cancelable || field(e.target)) return;
+        e.preventDefault();
+        click(e);
+    }, { passive: false, capture: true });
+
+    const meta = document.querySelector('meta[name="viewport"]');
+    const pinned = meta ? meta.getAttribute('content') : '';
+    const unzoom = () => {
+        const vv = window.visualViewport;
+        if (!meta || !vv || !(vv.scale > 1.01)) return;
+        meta.setAttribute('content', 'width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no');
+        requestAnimationFrame(() => meta.setAttribute('content', pinned));
+    };
+    if (window.visualViewport) {
+        let wait = 0;
+        window.visualViewport.addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(unzoom, 150); });
+    }
+    window.addEventListener('pageshow', () => setTimeout(unzoom, 50));
+    setTimeout(unzoom, 50);
+}
+
 let _resizeLastW = window.innerWidth;
 let _resizeWidthChanged = true;
-function _heightOnlyResizeOnTouch() {
-    return !_resizeWidthChanged && isMobile && (_isPanelView() || viewMode === 'monad');
+let _readerScrollAt = -Infinity;   // the last scroll the reader was driving
+let _readerInputAt = -Infinity;    // the last touch or wheel on the page
+let _readerTouchDown = false;
+{
+    const opts = { passive: true, capture: true };
+    const input = () => { _readerInputAt = performance.now(); };
+    window.addEventListener('touchstart', () => { _readerTouchDown = true; input(); }, opts);
+    window.addEventListener('touchend', () => { _readerTouchDown = false; input(); }, opts);
+    window.addEventListener('touchcancel', () => { _readerTouchDown = false; input(); }, opts);
+    window.addEventListener('wheel', input, opts);
+    // Capture, so that a scroll anywhere counts: the page's in the list and the grid, and the detail's on a phone. A
+    // flick's momentum runs on for a couple of seconds after the finger has lifted.
+    window.addEventListener('scroll', () => {
+        const now = performance.now();
+        if (_readerTouchDown || now - _readerInputAt < 2500) _readerScrollAt = now;
+    }, opts);
 }
+function _heightOnlyResizeOnTouch() {
+    return !_resizeWidthChanged && isTouchFirst && (_isPanelView() || viewMode === 'monad')
+        // A finger resting on the page counts as well: at the end of a short list the bars slide with a drag that
+        // scrolls nothing, so no scroll comes before the resize, and what it started then undid the next drag.
+        && (_readerTouchDown || performance.now() - _readerScrollAt < 600);
+}
+/** Whether the window has just crossed into the other mode, or the switch to it is running. The page about to be
+ *  rebuilt at this size need not be laid out at it first: on a slowed phone that was most of a second before the
+ *  switch could start (see the mode script in index_dev.html and _switchMode in main.js). */
+function _modeSwitchAhead() {
+    return _modeSwitching || (isTouchFirst && !_windowSideways() !== isMobile);
+}
+/* The width a line may actually be drawn in, which is not what 100vw reports. On a notched phone held sideways the
+   viewport units cover the whole screen while the page is laid out between the insets, so a block sized to 100vw
+   and centred in the page hangs its first characters past the left edge — the image never showed it, because its
+   place is arithmetic of its own. documentElement.clientWidth is the laid-out width, insets already taken off.
+   Published as a property so the stylesheet can measure against it; env(safe-area-inset-*) cannot, since it reads
+   0 unless the page opts into drawing under the notch, which this one does not. */
+function _publishLayoutWidth() {
+    const de = document.documentElement;
+    const w = (de && de.clientWidth) || window.innerWidth || 0;
+    if (w > 0) de.style.setProperty('--app-vw', w + 'px');
+}
+_publishLayoutWidth();
+
 window.addEventListener('resize', () => {
     _resizeWidthChanged = window.innerWidth !== _resizeLastW;
     _resizeLastW = window.innerWidth;
+    _publishLayoutWidth();
+    _publishTagsInSidebar();
     _pinRootFont();
     _rootRemPxVal = 0; // the root size is a viewport formula; re-read it lazily
     /* And so is everything derived from it. _netGetRootCSCache holds the line width as fontSize * 0.1 and was only ever dropped on a colour-scheme change, so a resized window kept drawing at the old weight: in the map's edges as much as in the list's tag curves, since both read this one cache. */
-    _netInvalidateRootCSCache();
+    if (typeof _netInvalidateRootCSCache === 'function') _netInvalidateRootCSCache();   // map.js may not be in yet: a resize while the page is loading
 });
 window.addEventListener('orientationchange', () => {
     // After a rotation the viewport settles a moment later; force a re-pin.
-    setTimeout(() => { _rootFontLastW = -1; _pinRootFont(); }, 250);
+    setTimeout(() => { _rootFontLastW = -1; _pinRootFont(); _publishLayoutWidth(); }, 250);
 });
 
 
 // Use SCROLL_BEHAVIOR for any programmatic scroll: instant on mobile, smooth on desktop. Direct gestures never route through scrollTo({}).
-const SCROLL_BEHAVIOR = isMobile ? 'instant' : 'smooth';
+let SCROLL_BEHAVIOR;
+_onModeChange(() => { SCROLL_BEHAVIOR = isMobile ? 'instant' : 'smooth'; });
 
 // View state
 let viewMode = 'map'; // 'map', 'monad', 'search', 'list' or 'grid'
@@ -444,11 +550,9 @@ let viewMode = 'map'; // 'map', 'monad', 'search', 'list' or 'grid'
 function _isPanelView() { return viewMode === 'list' || viewMode === 'grid'; }
 let selectedMonadId = null;
 let _selectedMonadItem = null;
-let attractionMatrix = null;
 
 // Monad: direct internal links of the selected item. They ride the same ring as
 // every other related item and are told apart only by class, label and image tier.
-let _monadLinkedIds = [];
 let _monadLinkedSet = new Set();
 // Pre-computed linked ids/sets per center item (built once during init)
 let _preLinkedIds = {};   // centerId -> [linkedId, ...]
@@ -579,24 +683,8 @@ function _scheduleImageHealthSweep(delayMs) {
 let activeTag = '';          // tag-only filter (distinct from full-text search)
 
 function __mainVW() {
-    // Map/monad stay centered on the full window; the tag pane is an overlay.
-    return Math.max(1, window.innerWidth - _mainInsetPx());
-}
-
-/** Px width of the strip the info panel has taken, 0 when it is closed. Read from --main-inset, which is a registered <length> and so computes to px. */
-let _mainInsetVal = -1;
-let _mainInsetKeyW = -1;
-let _mainInsetKeyH = -1;
-function _invalidateMainInset() { _mainInsetVal = -1; }
-function _mainInsetPx() {
-    if (!document.body.classList.contains('info-open')) return 0;
-    const w = window.innerWidth || 0;
-    const h = window.innerHeight || 0;
-    if (_mainInsetVal >= 0 && _mainInsetKeyW === w && _mainInsetKeyH === h) return _mainInsetVal;
-    _mainInsetVal = Math.max(0, Math.round(_cssLengthPx(document.body, '--main-inset')));
-    _mainInsetKeyW = w;
-    _mainInsetKeyH = h;
-    return _mainInsetVal;
+    // Map/monad stay centered on the full window; the tag pane is an overlay, and the info panel pushes the view aside by a transform (see main in the stylesheet) rather than narrowing it.
+    return Math.max(1, window.innerWidth);
 }
 
 /* Horizontal bias applied to the map/monad centre while the desktop tag pane is shown. Deliberately a CONSTANT rather than _tagSidebarW / 3. */
@@ -623,10 +711,18 @@ function _clearSearchState() {
     if (!activeTag) _resetBreathingLayout();
 }
 
+/** Put a search back in the box, open, for a view that reads its query from there: the list or the grid taking over
+ *  an item opened on the map side, whose query lived on in searchQuery alone while the item was open. */
+function _restoreCarriedQuery(q) {
+    searchInput.value = q;
+    searchBox.classList.add('open');
+    document.body.classList.add('search-open', 'search-has-query');
+}
+
 /* ══ TAG VIS HOOKS ══════════════════════════════════════════════════════════════
-   The tag vis (tag.js: the tag cloud in the sidebar and the list's curves to it) is desktop only; a phone never
-   loads it. The other files reach it through tagVis, whose methods do nothing until tag.js fills them in, plus the
-   few things about the sidebar that the layout needs either way. */
+   The tag vis (tag.js: the tag cloud in the sidebar and the list's curves to it) is desktop only. The other files
+   reach it through tagVis, whose methods do nothing until tag.js fills them in (and nothing on a phone after that),
+   plus the few things about the sidebar that the layout needs either way. */
 
 const tagVis = {
     update(force) {},                   // re-derive the cloud (debounced unless force)
@@ -635,6 +731,8 @@ const tagVis = {
     requestSettle() {},                 // a trailing update once a drag or wheel-zoom quiets
     quietForFilterChange() {},          // hold recomputes for the length of a tag change
     setActiveOnly() {},                 // move the active highlight, nothing else
+    setSelectionOnly() {},              // move the open item's own cue, nothing else
+    updateIfKnown() {},                 // re-derive now, but only where no measuring is involved
     invalidateSizes() {},               // forget measured chip sizes (resize)
     bindLinkRows() {},                  // re-observe the list's rows for the curves
     linksSettle(ms) {},                 // redraw the curves for a while as things move
@@ -653,10 +751,27 @@ const _tagSidebarEl = document.getElementById('tag-sidebar');
 
 let _tagSidebarW = 0;        // px; the sidebar's width, written by tag.js
 
-/** Whether the tag sidebar shows: on desktop, in a window wide enough for it. */
+/* The narrowest the sidebar is drawn (tag.js widens it for long tags). */
+const TAG_SIDEBAR_MIN_W = 220;
+
+/** Whether the tag sidebar shows: on the desktop page, in a window with room for it, by the window's size alone and
+ *  the same for any input. Room is width (over 800px), or shape: in a window wider than it is tall by at least the
+ *  sidebar, the map's square is as tall as the window and leaves that much over at the sides, so the sidebar takes
+ *  room the map was not using. A short, wide window has it whatever its width. What would repeat the sidebar where
+ *  it shows (the card's tags, a row's tags, #tag in the search box) follows this, in the stylesheet through
+ *  html.tags-in-sidebar. */
 function _tagSidebarEnabled() {
-    return !isMobile && window.innerWidth > 820;
+    if (isMobile) return false;
+    const w = window.innerWidth;
+    return w > 800 || w - TAG_SIDEBAR_MIN_W >= window.innerHeight;
 }
+/* The same decision on the root, for the stylesheet, from the first frame and on every resize. body.has-tag-sidebar
+   says the sidebar has been drawn, which comes later: an item opened from the address was already showing its own
+   tags by then. */
+function _publishTagsInSidebar() {
+    document.documentElement.classList.toggle('tags-in-sidebar', _tagSidebarEnabled());
+}
+_publishTagsInSidebar();
 
 /** Without the tag pane (a phone, or a window too narrow for it) the search box carries the tag filter: "#tag" typed
  *  there filters by the tag, and an active tag shows there as "#tag". */
@@ -722,10 +837,15 @@ function _clearTagFilterKeepView(push = true) {
 
     // --- Staggered: fade out → move/zoom → fade in ---
 
+    // As in _runStagedTagTransition: phase 2 refreshes the cloud when it resets the camera, so the click does not.
+    if (viewMode === 'map') _tagCloudPassOwnedByStage = true;
+
     // All items that were hidden (not matching old tag) will be entering.
     const entering = [];
     for (let i = 0; i < items.length; i++) {
-        const wasVis = items[i].tags && items[i].tags.includes(oldTag);
+        const a = items[i]._article;
+        const wasVis = items[i].tags && items[i].tags.includes(oldTag)
+            && !(a && a.classList.contains('tag-filtered-out'));   // not back in yet: see _runStagedTagTransition
         if (!wasVis) entering.push(i);
     }
 
@@ -756,6 +876,13 @@ function _clearTagFilterKeepView(push = true) {
 
         if (viewMode === 'map') {
             _resetMapCamera();
+            /* The camera is at its destination as of this line, and the tag is already gone, so the cloud's answer
+               is the whole collection — the counts it keeps cached. The forced updates further down stay as the
+               settle passes; without this one the sidebar held the subset's frequencies for the length of the
+               stagger, which is the better part of a second and a half once the entering items have faded in.
+               Not at the keypress: until this assignment the camera is still fitted to the subset, so the view
+               state genuinely says something else and updateIfKnown rightly declines it. */
+            tagVis.updateIfKnown();
         } else {
             update();
         }
@@ -765,12 +892,12 @@ function _clearTagFilterKeepView(push = true) {
             setTimeout(() => {
                 if (activeTag !== '') return;
                 triggerAnimation();
-                for (let i = 0; i < entering.length; i++) _revealTagEntering(items[entering[i]]);
+                _revealScattered(entering.map((i) => items[i]), 'tag-filtered-out');
                 // Update tag cloud once entering items have faded in.
                 setTimeout(() => {
                     if (activeTag !== '') return;
                     _scheduleTagCloudUpdate(true);
-                }, UI_TRANS_MS + 50);
+                }, SLOW_MS + 50);
             }, 500);
         }
 
@@ -778,7 +905,7 @@ function _clearTagFilterKeepView(push = true) {
         setTimeout(() => {
             if (activeTag !== '') return;
             _scheduleTagCloudUpdate(true);
-        }, UI_TRANS_MS + 50);
+        }, SLOW_MS + 50);
     }, phaseDelay);
 
     _commitFilterChange(push);
@@ -786,11 +913,22 @@ function _clearTagFilterKeepView(push = true) {
 
 /** Everything that must follow a tag/search filter change: hash, document title,
  *  tag cloud refresh and the cancel button's visibility. */
+/* Set by whichever staged transition will refresh the cloud itself, at the moment it moves the camera; consumed by
+   the next _commitFilterChange, which would otherwise fire a second pass at the click for the same state. One-shot,
+   so a path that does not set it is unaffected. */
+let _tagCloudPassOwnedByStage = false;
+
 function _commitFilterChange(push) {
     _setHashForCurrentState(push);
     _updateDocTitle();
     // The highlight follows the click immediately; the frequencies follow the view.
     tagVis.setActiveOnly();
+    /* And the frequencies follow it too wherever they can be had without measuring — on the resting map the set the
+       tag names is known at the click, so there is nothing for the window below to wait for. Unless a staged
+       transition has claimed the refresh for the moment it moves the camera, which is the one case where answering
+       at the click would put the sidebar ahead of the map rather than with it. */
+    if (_tagCloudPassOwnedByStage) _tagCloudPassOwnedByStage = false;
+    else tagVis.updateIfKnown();
     // Order matters: the highlight above has already moved, so the window that follows holds back only the frequencies.
     tagVis.quietForFilterChange();
     tagVis.updateAfterTransition();
@@ -817,7 +955,7 @@ function _scheduleDeferredTagHide(itemIds, tag) {
 
     _clearDeferredTagHideState();
     const token = _deferredTagHideToken;
-    const startDelay = Math.max(70, Math.min(120, Math.round(UI_TRANS_MS * 0.18)));
+    const startDelay = Math.max(70, Math.min(120, Math.round(SLOW_MS * 0.18)));
 
     // Both stages abort if the user has moved on: a newer deferred hide, a
     // view change, or a different tag all invalidate this one.
@@ -841,7 +979,7 @@ function _scheduleDeferredTagHide(itemIds, tag) {
             if (!stillCurrent()) return;
             swapClass('tag-transition-hide', 'tag-filtered-out');
             _scheduleTagCloudUpdate(true);
-        }, UI_TRANS_MS);
+        }, SLOW_MS);
     }, startDelay);
 }
 
@@ -849,11 +987,16 @@ function _scheduleDeferredTagHide(itemIds, tag) {
 /* ── Addresses ────────────────────────────────────────────────────────────
    #[view][/t:<tag> | /q:<query>][/i:<id>[/image] | /y:<year>] The view is list or grid, or left out for the map.
    Every other part names itself with its prefix, each value is URL-encoded on its own, and the parts are written
-   in that order and read in any. #about/<address> opens the info panel over an address. */
+   in that order and read in any. #about/<address> opens the info panel over an address. #trail is the trail
+   (trail.js), an address of its own beside the three views': it names no view, filter or item, and trail.js remembers
+   which view it came up over, to go back to. #trail/s:<id>,<id>,… is the trail itself: its items in order. */
 function _parseAddress(raw = window.location.hash) {
-    const a = { about: false, view: 'map', t: '', q: '', i: '', y: '', image: false };
+    const a = { about: false, trails: false, view: 'map', t: '', q: '', i: '', y: '', s: '', image: false };
     let h = String(raw || '').replace(/^#/, '');
     if (h === 'about' || h.startsWith('about/')) { a.about = true; h = h.slice(6); }
+    // #trail; and #trails, as the address was first written, for the links passed on while it was.
+    const tm = /^trails?(\/|$)/.exec(h);
+    if (tm) { a.trails = true; h = h.slice(tm[0].length); }
     if (!h) return a;
     const segs = h.split('/');
     const glued = /^(map|list|grid):(.*)$/.exec(segs[0]);   // the older #list:<value>
@@ -864,7 +1007,7 @@ function _parseAddress(raw = window.location.hash) {
         try { v = decodeURIComponent(seg).trim(); } catch (e) { v = seg.trim(); }
         if (v === 'map' || v === 'list' || v === 'grid') a.view = v;
         else if (v === 'image') a.image = true;
-        else if (/^[tqiy]:/.test(v)) a[v[0]] = v.slice(2);
+        else if (/^[tqiys]:/.test(v)) a[v[0]] = v.slice(2);
         else if (_getTagItemById()[v]) a.i = v;   // an older bare id
         else a.t = v;                               // an older bare tag
     }
@@ -874,7 +1017,7 @@ function _parseAddress(raw = window.location.hash) {
 }
 
 /** The address for a set of parts (see _parseAddress), or '' for the plain map. */
-function _formatAddress({ about = false, view = 'map', t = '', q = '', i = '', y = '', image = false } = {}) {
+function _formatAddress({ about = false, trails = false, view = 'map', t = '', q = '', i = '', y = '', s = '', image = false } = {}) {
     const segs = [];
     if (view === 'list' || view === 'grid') segs.push(view);
     if (q) segs.push('q:' + encodeURIComponent(q));
@@ -883,7 +1026,8 @@ function _formatAddress({ about = false, view = 'map', t = '', q = '', i = '', y
         segs.push('i:' + encodeURIComponent(i));
         if (image) segs.push('image');
     } else if (y) segs.push('y:' + encodeURIComponent(y));
-    const body = segs.join('/');
+    // The ids of a shared trail are written as they are: letters, digits and hyphens, with ',' and ':' between them.
+    const body = trails ? ('trail' + (s ? '/s:' + s : '')) : segs.join('/');
     if (about) return '#about' + (body ? '/' + body : '');
     return body ? '#' + body : '';
 }
@@ -903,9 +1047,37 @@ function _viewAddress(view, extra) {
 /** Put an address in the bar, as a new history entry (push) or in place. */
 function _writeAddress(parts, push) {
     const h = _formatAddress(parts) || (window.location.pathname + window.location.search);
-    if (push) history.pushState(null, '', h);
+    if (push) _pushAddress(h);
     else history.replaceState(null, '', h);
 }
+
+/* Safari's Back button skips a history entry that script added outside a user gesture (WebKit marks it as created
+   by JavaScript without user interaction). A view switch on desktop writes its address at the bridge's midpoint, a
+   timer and a frame or two after the click, so the view it landed on got exactly such an entry: grid or list, then
+   the map, then an item, and Back from the item skipped the map and landed on the grid or list. So the switcher
+   reserves the entry at the click, as a copy of the address being left, and the switch's own push fills it in place
+   (replaceState leaves the entry's origin alone). A reservation nobody fills lapses, leaving a harmless duplicate of
+   the old address; Back or Forward in the meantime drops it, so a late push cannot overwrite the entry it lands on. */
+let _historyReserved = false;
+function _reserveHistoryEntry() {
+    history.pushState(null, '', window.location.href);
+    _historyReserved = true;
+    _after('history.reserve', () => { _historyReserved = false; }, 4000);
+}
+/** Add an address as a new history entry, or fill the one the gesture reserved for it. */
+function _pushAddress(h) {
+    if (_historyReserved) {
+        _historyReserved = false;
+        _cancel('history.reserve');
+        history.replaceState(null, '', h);
+        return;
+    }
+    history.pushState(null, '', h);
+}
+window.addEventListener('popstate', () => {
+    _historyReserved = false;
+    _cancel('history.reserve');
+});
 
 /** Put the list's or grid's filter into the state an address names (a search, a tag, or none; an unknown tag counts as none). Returns true when the tag or query actually changed. */
 function _setPanelFilterFromAddress(a) {
@@ -945,27 +1117,81 @@ function _setHashForCurrentState(push = false) {
     _writeAddress(t ? { t } : {}, push);
 }
 
-/** Fade in an item a tag change brings back (phase 3 of both staged tag transitions). tag-filtered-out is
+/* The items a change on the map brings back (a tag, a search or an open item let go) come in scattered, in no order: each starts at a moment of its own within this
+   long, and takes MID_MS to fade in. Their articles fade, not their pictures: a picture fading on a clock of its own
+   would blur the scatter, and the few hundred of them cost little more than they show (see the image budget). */
+const REVEAL_SPREAD_MS = 500;
+/** Not with the phone page's motion off, nor for a reader who asked for less of it. */
+function _revealsScatter() { return !_still() && !_prefersReducedMotion(); }
+
+/** Fade in items that were hidden by hideClass: the ones a tag change brings back (phase 3 of both staged tag
+ *  transitions), and the ones that return when a search or an open item closes (switchToMapView) or a search changes
+ *  (_scatterIntoSearch, map.js). tag-filtered-out is
  *  content-visibility:hidden, so on reveal Chrome and Firefox interpolate the still-transitioned transforms from a
  *  stale state: the image from its native size, the article from --art-tx/--art-ty at the origin. For the length of
- *  the fade only opacity transitions, and the resolved transforms are committed before it starts. */
-function _revealTagEntering(item) {
-    // Edge grace: lines to this item appear only after its fade-in completes (see _edgeGraceUntil, netvis loop).
-    item._edgeGraceUntil = performance.now() + UI_TRANS_MS;
-    const article = getOrCreateArticle(item);
-    const img = article.querySelector('img');
-    if (img) img.style.transition = 'opacity var(--uiTrans) var(--uiEase)';
-    article.style.transition = 'opacity 0.375s ease';
-    article.classList.remove('tag-filtered-out');
-    void article.offsetWidth;
+ *  the fade only the article's opacity transitions, and the resolved transforms are committed before it starts, once for them all. */
+function _revealScattered(list, hideClass) {
+    const n = list.length;
+    if (!n) return;
+    const spread = _revealsScatter() ? REVEAL_SPREAD_MS : 0;
+    const now = performance.now();
+    for (let i = 0; i < n; i++) {
+        const item = list[i], article = getOrCreateArticle(item), img = article.querySelector('img');
+        const delay = Math.round(Math.random() * spread);
+        // Edge grace: lines to this item appear only after its fade-in completes (see _edgeGraceUntil, netvis loop).
+        item._edgeGraceUntil = now + SLOW_MS + delay;
+        if (img) {
+            img.style.transition = 'none';
+            if (hideClass === 'monad-stagger-hide') img.style.removeProperty('--scale');   // held at 0 while it was hidden
+        }
+        article.style.transition = 'opacity ' + MID_MS + 'ms ease ' + delay + 'ms';
+        article.classList.remove(hideClass);
+        // Come due while a switch to the list or the grid fades the map out: not shown any more (see _holdRevealsForSwitch).
+        if (_stubBridgeActive && article.animate) article.animate([{ opacity: 0 }, { opacity: 0 }], { duration: _SB_STAGE_MS + 100 });
+        clearTimeout(article._tagRevealTransTimer);
+        article._tagRevealTransTimer = setTimeout(_endTagReveal, SLOW_MS + 30 + delay, article);
+    }
+    void document.body.offsetWidth;
+    if (!isMobile) return;
+    for (let i = 0; i < n; i++) {
+        const item = list[i], img = _articleImg(item._article);
+        // Mobile: re-establish src stripped by the suppress path under the previous filter, or the item arrives blank.
+        if (img && !img.getAttribute('src')) setImgTier(img, 's');
+        // Mobile's map loop builds no stack for a filtered-out item, and nothing runs that loop after this reveal.
+        if (zoom > _labelStackZoom() && !_mapLabelHold && !item._mapOffscreen && !item._labelStackBuilt) _ensureLabelStack(item);
+    }
+}
+
+/** Take an item's reveal transition off again: at its end, or when another tag change starts before that, whose own
+ *  fade would otherwise wait out the reveal's delay. */
+function _endTagReveal(article) {
+    if (!article || !article._tagRevealTransTimer) return;
     clearTimeout(article._tagRevealTransTimer);
-    article._tagRevealTransTimer = setTimeout(function() {
-        article.style.removeProperty('transition');
+    article._tagRevealTransTimer = null;
+    article.style.removeProperty('transition');
+    const img = _articleImg(article);
+    if (img) img.style.removeProperty('transition');
+}
+
+/** Before another change on the map, see to the items still on their way in from the last one. Those that stay may
+ *  travel again: for the length of their fade only their opacity had a transition, and they would jump to a new place.
+ *  Those that leave go from as much of them as there is: ending their reveal would show them whole for a moment, and
+ *  one whose turn had not come yet would flash up only to go. That is held by an animation, which lets go by itself
+ *  after holdMs, when the item is hidden. On a touch screen the article's own fade out starts from where it stands
+ *  (see the image budget in the stylesheet), so there it is held only when asked for (holdAll). */
+function _settleReveals(leaves, holdMs, holdAll = false) {
+    const running = items.filter((it) => it._article && it._article._tagRevealTransTimer);
+    const shown = (isTouchFirst && !holdAll) ? null : running.map((it) => getComputedStyle(it._article).opacity);
+    running.forEach((it, k) => {
+        const article = it._article, img = _articleImg(article);
+        if (leaves(it)) {
+            if (shown && shown[k] !== '1' && article.animate) article.animate([{ opacity: shown[k] }, { opacity: shown[k] }], { duration: holdMs });
+            _endTagReveal(article);
+            return;
+        }
+        if (!/transform/.test(article.style.transition)) article.style.transition = 'transform var(--slowTrans) ease-in-out, ' + article.style.transition;
         if (img) img.style.removeProperty('transition');
-        article._tagRevealTransTimer = null;
-    }, UI_TRANS_MS + 30);
-    // Mobile: re-establish src stripped by the suppress path under the previous filter, or the item arrives blank.
-    if (isMobile && img && !img.getAttribute('src')) setImgTier(img, 's');
+    });
 }
 
 /** Staged tag switch on the map: fade out the items the new filter drops, move and re-fit what remains, then fade in the items it adds. Shared by the tag cloud toggle and hash-driven navigation. */
@@ -982,7 +1208,11 @@ function _runStagedTagTransition(oldTag, newTag) {
     const leaving = [];
     const entering = [];
     for (let i = 0; i < items.length; i++) {
-        const wasVis = isOldVisible(items[i]);
+        /* By the old filter, and by what is there: a change made while an earlier one is still on its way finds items that
+           filter shows but that have not come back in yet. Taken for visible they were never brought in, and the map
+           stayed empty. */
+        const a = items[i]._article;
+        const wasVis = isOldVisible(items[i]) && !(a && a.classList.contains('tag-filtered-out'));
         const willVis = isNewVisible(items[i]);
         if (wasVis && !willVis) leaving.push(i);
         else if (!wasVis && willVis) entering.push(i);
@@ -993,6 +1223,9 @@ function _runStagedTagTransition(oldTag, newTag) {
     // Phase 1: fade leaving items out, keeping entering items hidden until phase 3. Must use tag-transition-hide,
     // not tag-filtered-out: the resting class carries content-visibility: hidden, which stops painting in the same
     // frame and kills the fade.
+    const goes = new Set(leaving.map((i) => items[i]));
+    _settleReveals((it) => goes.has(it), QUICK_MS + 100);
+
     triggerAnimation();
     for (let i = 0; i < leaving.length; i++) {
         const article = getOrCreateArticle(items[leaving[i]]);
@@ -1004,8 +1237,19 @@ function _runStagedTagTransition(oldTag, newTag) {
         article.classList.add('tag-filtered-out');
     }
 
-    // Phase 2 delay waits for the fade-out, or runs immediately if nothing is leaving. Mobile skips it: transitions are off there, so waiting only adds latency to the tap.
-    const fadeOutMs = (leaving.length > 0 && !isMobile) ? 250 : 0;
+    /* The move waits for the leaving items, and only for them. Running it at the click was tried, so that the map
+       started when the sidebar did, and it cost the leave its fade: the camera fits the surviving subset in the
+       same style update, which puts the items on their way out beyond the viewport, where the map's own cull takes
+       them (map-offscreen, content-visibility: hidden) before a frame of the shrink is ever painted — gone rather
+       than going. So they keep a window, cut from 250ms to the length of --quickTrans and a little: short
+       enough to read as part of the click, long enough for the shrink to be seen. Everything else, the sidebar
+       included, starts when that window closes, which is what holds the two in step. */
+    const fadeOutMs = (leaving.length > 0 && !_still()) ? (_cssMs('--quickTrans', 200) + 10) : 0;
+
+    /* And the cloud's pass belongs to the move rather than to the click: _commitFilterChange runs one as soon as
+       the filter changes, which here would be the one thing answering before the map had budged. Whoever moves the
+       camera owns the refresh — see the calls in the branches below. */
+    if (viewMode === 'map') _tagCloudPassOwnedByStage = true;
 
     setTimeout(() => {
         if (activeTag !== newTag) return;   // stale: user toggled/navigated again
@@ -1033,8 +1277,20 @@ function _runStagedTagTransition(oldTag, newTag) {
 
         if (viewMode === 'map' && newTag) {
             _fitVisibleBounds(isNewVisible, false);
+            /* And the other direction is known too, for a reason that was already in the code: the fit frames the
+               camera on exactly the tag's subset and writes _subsetFitZoom, which getMinZoom then reports as the
+               floor while a tag is active — so from this line the map is at its resting zoom by its own
+               definition, every item carrying the tag is on screen, and the count is those items. A tag clicked
+               from an already zoomed-in map had to wait only because this call comes after the one in
+               _commitFilterChange, which ran while the camera was still wherever the reader had left it. */
+            tagVis.updateIfKnown();
         } else if (viewMode === 'map') {
             _resetMapCamera();
+            /* Deselecting leaves the whole map, and this line is where the camera is told so. The cloud's answer
+               from here is the collection's own counts, which it keeps cached, so there is nothing to wait for —
+               the same move as in _clearTagFilterKeepView, which Escape takes to the same place. Not at the click:
+               until this assignment the camera is still framed on the subset. */
+            tagVis.updateIfKnown();
         } else {
             update();
         }
@@ -1044,7 +1300,9 @@ function _runStagedTagTransition(oldTag, newTag) {
             setTimeout(() => {
                 if (activeTag !== newTag) return;
                 triggerAnimation();
-                for (let i = 0; i < entering.length; i++) _revealTagEntering(items[entering[i]]);
+                _revealScattered(entering.map((i) => items[i]), 'tag-filtered-out');
+                // Their titles join the declutter, where there is no hover: nothing else runs a pass after this reveal, and they would show over the kept ones until the next pan. The pass waits out the fade's own clock.
+                _scheduleMapLabelDeclutter();
                 // Catch any failed-load images on both platforms with a
                 // debounced sweep. No-op when there's nothing to recover.
                 _scheduleImageHealthSweep();
@@ -1052,7 +1310,7 @@ function _runStagedTagTransition(oldTag, newTag) {
                 setTimeout(() => {
                     if (activeTag !== newTag) return;
                     _scheduleTagCloudUpdate(true);
-                }, UI_TRANS_MS + 50);
+                }, SLOW_MS + 50);
             }, 500);
         }
 
@@ -1060,7 +1318,7 @@ function _runStagedTagTransition(oldTag, newTag) {
         setTimeout(() => {
             if (activeTag !== newTag) return;
             _scheduleTagCloudUpdate(true);
-        }, UI_TRANS_MS + 50);
+        }, SLOW_MS + 50);
     }, fadeOutMs);
 }
 
@@ -1229,7 +1487,7 @@ function _stubRestoreAll() {
 }
 
 // Monad stub policy, independent of the map viewport heuristic: every visible ring item carries its real small
-// tier, hidden ones stay stubbed. The small tier is inlined in the bundle, so a ring of a dozen costs decodes and
+// tier, hidden ones stay stubbed. The small tier is in memory already, so a ring of a dozen costs decodes and
 // no requests — cheap enough that the average-colour stub isn't worth the thumbnails it costs.
 function _scheduleMonadStubReconcile() {
     // update() re-runs _stubReconcileMonad with fresh state.
@@ -1298,9 +1556,10 @@ const titleBase = originalTitle.split(':')[0].trim();
 function _promoteLayers() {
     // Cancel any in-flight demotion; a new transition needs the layers.
     _cancel('render.layerDemote', 'render.layerDemoteFrame');
-    /* Never on a phone. This promotes every article AND its image to its own compositor layer (around 730 layers for
-       the collection) and iOS Safari answers a layer population that size by killing the renderer. */
-    if (isMobile) return;
+    /* Never on a phone or a tablet, held sideways (the desktop page) included. This promotes every article AND its
+       image to its own compositor layer (around 840 layers for the collection) and iOS Safari answers a layer
+       population that size by killing the renderer. See the image budget below. */
+    if (isTouchFirst) return;
     for (let i = 0, len = items.length; i < len; i++) {
         const a = items[i]._article;
         if (a) a.classList.add('lyr'); // no-op when already present
@@ -1333,6 +1592,44 @@ function _scheduleLayerDemotion() {
     }, 400);
 }
 
+/* ── Image budget (touch screens) ───────────────────────────────────────────
+   An image on the map is laid out at some 190 x 130 px and drawn at a few hundredths of that by its transform. Painted
+   into its article it costs what it looks like; animated on its own it becomes a compositor layer, and WebKit gives
+   that layer a backing store of the full layout size, close to 1 MB at a phone's 3x. With the whole collection fading
+   in at once (a filter cleared, an item closed) that took the page from 300 MB to over 1 GB, and iOS ended the tab.
+   So on a touch screen, whichever way it is held, the map's images have no transitions of their own (html.img-budget
+   in the stylesheet): items move and fade by their articles, whose layers are as small as what they show. What would
+   be missed is the pictures already in view easing to their new size, so each move marks those (.img-own), and only
+   when they are few. Above the cap none is marked: that many fit on screen only when each is a speck. */
+const IMG_OWN_CAP = 64;
+document.documentElement.classList.toggle('img-budget', isTouchFirst);
+const _IMG_OWN_HIDDEN = ['tag-filtered-out', 'tag-transition-hide', 'monad-stagger-hide', 'monad-low', 'monad-zero', 'search-hidden'];
+
+/** Mark the images that may ease their own size in the move about to start. Called while the articles still stand
+ *  where the move starts from. Marks of a move still running are kept, since dropping one would cut it short. */
+function _markOwnImages() {
+    if (!isTouchFirst || !Array.isArray(items)) return;
+    const vw = window.innerWidth || 0, vh = window.innerHeight || 0;
+    const fresh = [];
+    let held = 0;
+    for (let i = 0, len = items.length; i < len; i++) {
+        const a = items[i]._article;
+        if (!a) continue;
+        const cls = a.classList;
+        if (cls.contains('img-own')) { held++; continue; }
+        // The anchor is the image's bottom centre, so one below the screen can still reach into it.
+        if (!(a._tx > -80 && a._tx < vw + 80 && a._ty > 0 && a._ty < vh + 160)) continue;
+        if (_IMG_OWN_HIDDEN.some((c) => cls.contains(c))) continue;
+        fresh.push(a);
+    }
+    if (held + fresh.length <= IMG_OWN_CAP) for (let i = 0; i < fresh.length; i++) fresh[i].classList.add('img-own');
+    if (!held && !fresh.length) return;
+    // Past both clocks, the items' and the zoom's, or the last of the easing would be cut off.
+    _after('render.imgOwn', () => _afterSettled('render.imgOwn', () => {
+        for (let i = 0, len = items.length; i < len; i++) if (items[i]._article) items[i]._article.classList.remove('img-own');
+    }), SLOW_MS + TRANS_TAIL_MS);
+}
+
 // Transition clock. body.animated SUPPLIES the item transitions, so removing the class CANCELS whatever is
 // running: the remaining distance lands in a single frame.
 const TRANS_TAIL_MS = 60;
@@ -1341,7 +1638,7 @@ let _transitionEndsAt = 0;
 /** Milliseconds from now until the current transition's committed end, plus `extra`. */
 function _transitionRemainingMs(extra = 0) {
     const end = _pending('render.transitionAnchor')
-        ? (performance.now() + UI_TRANS_MS)
+        ? (performance.now() + SLOW_MS)
         : _transitionEndsAt;
     return Math.max(0, end - performance.now()) + extra;
 }
@@ -1351,11 +1648,11 @@ function _transitionRemainingMs(extra = 0) {
 function _armTransitionClock() {
     _cancel('render.animatedClass', 'render.transitionAnchor');
     const commit = function() {
-        _transitionEndsAt = performance.now() + UI_TRANS_MS;
+        _transitionEndsAt = performance.now() + SLOW_MS;
         _after('render.animatedClass', function() {
             document.body.classList.remove('animated', 'stagger-reveal');
             _scheduleLayerDemotion();
-        }, UI_TRANS_MS + TRANS_TAIL_MS);
+        }, SLOW_MS + TRANS_TAIL_MS);
     };
     // rAF is throttled/suspended in background tabs: fall back to the old
     // call-anchored timing there rather than leaving body.animated stuck on.
@@ -1368,16 +1665,17 @@ function triggerAnimation() {
     // ride along with the motion. See _suppressHoverForTransition.
     _suppressHoverForTransition();
     _promoteLayers();
+    _markOwnImages();
     // A fresh transition is never a stagger tail, so clear the marker; switchToMapView re-adds it immediately after calling this.
     document.body.classList.remove('stagger-reveal');
     document.body.classList.add('animated');
-    _netMarkInteraction(UI_TRANS_MS + 180);
+    _netMarkInteraction(SLOW_MS + 180);
     // In monad-desktop the netvis stays visible, so the interaction marker alone won't trigger redraws: schedule a keep-window so edges track the animating items.
-    if (viewMode === 'monad' && !isMobile) _netRequestDraw(UI_TRANS_MS + 120);
+    if (viewMode === 'monad' && !isMobile) _netRequestDraw(SLOW_MS + 120);
     _armTransitionClock();
 }
 
-// Yield so pending paint frames can run between heavy synchronous init phases, keeping the loading indicator smooth through UMAP, attraction matrix and _mc precompute.
+// Yield so pending paint frames can run between heavy synchronous init phases, keeping the page (the welcome card's fade, the controls) responsive through the boot's precompute.
 function _yieldToBrowser() {
     return new Promise(resolve => {
         if (document.hidden) {
@@ -1525,12 +1823,29 @@ function handleHashChange(isInitialLoad) {
     // A new hash change supersedes any pending staged zoom-up, so rapid history flips can't fire a stale animateZoomTo(1) at the wrong item.
     _cancel('map.hashChangeZoom');
     const _addr = _parseAddress();
+    /* A search that is exactly an item's key (#q:<id>, #list/q:<id>) names that item, so it arrives as the item's
+       address (#i:<id>, #list/i:<id>) and opens it, the query dropped. Only with no item already named: a key typed
+       into the box selects inside its search (#q:<id>/i:<id>, components.js), and closing that goes back to it. */
+    if (_addr.q && !_addr.i && typeof _searchKeyMatch === 'function') {
+        const keyId = _searchKeyMatch(_addr.q, true);
+        if (keyId) { _addr.i = keyId; _addr.q = ''; }
+    }
+    // A tag or an item the collection does not have is dropped here, so what is left of the address is routed, and
+    // written back below, as if it had never been named.
+    if (items && items.length) {
+        if (_addr.t && !_tagExists(_addr.t)) _addr.t = '';
+        if (_addr.i && !_getTagItemById()[_addr.i]) { _addr.i = ''; _addr.image = false; }
+    }
     // The bar shows the canonical form of whatever arrived (an older link, a hand-typed one), without a history entry.
     const _canon = _formatAddress(_addr);
     // Only once the items are in: an older bare #<id> is told from a bare #<tag> by looking the id up.
     if (items && items.length && (window.location.hash || '') !== _canon) {
         history.replaceState(null, '', _canon || (window.location.pathname + window.location.search));
     }
+
+    // The trail is a layer over a view, as the about panel is. trail.js brings it up or takes it away for an address
+    // that asks for either, and says whether that was all the address had to say.
+    if (typeof _trailRoute === 'function' && _trailRoute(_addr, isInitialLoad)) return;
 
     // /image on the end of the address: the lightbox over the item's address (see "The lightbox in the address").
     const wantsImage = _addr.image;
@@ -1594,11 +1909,11 @@ function handleHashChange(isInitialLoad) {
                 history.replaceState(null, '', _canon);
             }
         }
-        showInfo(false, true);
+        openInfo(false);
         update();
         return;
-    } else if (infoOverlay.classList.contains('visible')) {
-        hideInfo(false);
+    } else if (infoIsOpen()) {
+        closeInfo(false);
     }
 
     const __clearAll = () => {
@@ -1613,12 +1928,6 @@ function handleHashChange(isInitialLoad) {
             // Tag → full map: use staggered animation (don't push to history: we're already here)
             _clearTagFilterKeepView(false);
         } else {
-            // History walked back to the unfiltered map, which is exactly what a filterless pre-monad snapshot belongs to: un-stale it so the zoom/pan is restored.
-            if (_savedMapCamera && _savedMapCamera.stale
-                && !(_savedMapCamera.activeTag || '')
-                && !(_savedMapCamera.searchQuery || '')) {
-                delete _savedMapCamera.stale;
-            }
             // The address asks for the unfiltered map, so a snapshot taken under a filter goes: closing an item into it
             // would put that filter back (switchToMapView restores the snapshot's tag or query when none is active).
             if (_savedMapCamera && ((_savedMapCamera.activeTag || '') || (_savedMapCamera.searchQuery || ''))) _savedMapCamera = null;
@@ -1667,7 +1976,6 @@ function handleHashChange(isInitialLoad) {
         if (isMobile && want) {
             _gridSetSelected(want);
             renderGrid(false);
-            _gridRefreshImages(false);
             _enterMobileItemDetail(want, !isInitialLoad);
             _updateCancelButton();
             _scheduleTagCloudUpdate(true);
@@ -1679,13 +1987,16 @@ function handleHashChange(isInitialLoad) {
             const resized = (anim && !isMobile) ? _gridCaptureResized([hadSel, want]) : [];
             _gridSetSelected(want);
             renderGrid(anim, resized);
-            _gridRefreshImages(false);
-            if (want) _gridScrollToCard(want);
+            if (want) { _gridScrollToCard(want); _gridHoldCardInView(want); }
             else _gridScrollToTop();
         } else if (want !== gridSelectedId) {
             _gridSelect(want, { animate: anim, scroll: want ? 'center' : false, updateHash: false });
+            /* Opened from the address rather than from a click: hold it there while the rest of the page arrives.
+               See _gridHoldCardInView for what moves underneath it. */
+            if (want) _gridHoldCardInView(want);
         } else if (want) {
             _gridScrollToCard(want);
+            _gridHoldCardInView(want);
         }
         // A selection the filter hides, or an unknown tag, is corrected in place.
         if ((sel && !selOk) || (_addr.t && !activeTag)) _setHashForCurrentState(false);
@@ -1778,6 +2089,7 @@ function handleHashChange(isInitialLoad) {
     // The map with a search and no item: the search view.
     if (_addr.q && !_addr.i) {
         const q = _addr.q;
+        const hidden = _hiddenOnMap();   // before the tag lets its items go
         _clearTagFilterState();
         listSelectedId = null;
 
@@ -1797,7 +2109,7 @@ function handleHashChange(isInitialLoad) {
                     && (_savedMapCamera.searchQuery || '') === q) {
                     _cam = _takeSavedCamera();
                 }
-                switchToSearchView(q, false, _cam);
+                switchToSearchView(q, false, _cam, hidden);
             }
         } else if (viewMode !== 'map') switchToMapView(false);
 
@@ -1808,32 +2120,25 @@ function handleHashChange(isInitialLoad) {
     /* An item open on the map, inside the filter it was opened in. */
     if (_addr.i) {
         const sel = _addr.i;
-        const target = sel ? items.find(i => i.id === sel) : null;
-        _setPanelFilterFromAddress(_addr);
+        const filterChanged = _setPanelFilterFromAddress(_addr);
         listSelectedId = null;
         if (viewMode === 'list') document.body.classList.remove('list-view');
-        if (target) {
-            if (viewMode !== 'monad' || selectedMonadId !== sel) {
-                switchToMonadView(sel, false, !isInitialLoad);
-                if (isInitialLoad) {
-                    update();
-                    requestAnimationFrame(() => requestAnimationFrame(() =>
-                        _monadReconcileLayout(sel)));
-                }
+        if (viewMode === 'monad' && selectedMonadId === sel) {
+            /* The same item under another filter (history across a tag toggled in the item view): the ring is
+               redrawn as _toggleTagFilter's monad branch does it, so the neighbours outside the tag become
+               silhouettes again rather than keeping the map's filtered-out state that _applyTagFilterToMap wrote. */
+            if (filterChanged) {
+                _savedMapCamera = null;
+                setupMonadClasses();
+                update();
             }
-            _scheduleTagCloudUpdate(true);
-            _updateCancelButton();
-            _updateDocTitle();
-            return;
-        }
-        /* No selection, or one that no longer resolves: the filtered map itself, which is a state this writes. Only a dead id is corrected, and then only by dropping it. */
-        if (_isPanelView() || viewMode === 'monad' || viewMode === 'search') switchToMapView(false);
-        if (sel) _setHashForCurrentState(false);
-        if (activeTag) {
-            const __t = activeTag;
-            _fitVisibleBounds(function(it) { return it.tags && it.tags.includes(__t); }, !isInitialLoad);
         } else {
-            update();
+            switchToMonadView(sel, false, !isInitialLoad);
+            if (isInitialLoad) {
+                update();
+                requestAnimationFrame(() => requestAnimationFrame(() =>
+                    _monadReconcileLayout(sel)));
+            }
         }
         _scheduleTagCloudUpdate(true);
         _updateCancelButton();
@@ -1844,27 +2149,9 @@ function handleHashChange(isInitialLoad) {
     // Otherwise: a tag on the map.
     const tag = _addr.t;
     _clearSearchState();
-    if (!_tagExists(tag)) {
-        // Invalid tag in hash: reset to full collection
-        activeTag = '';
-        _syncTagToSearchBox();
-        _applyTagFilterToMap();
-        if (_isPanelView() || viewMode === 'search' || viewMode === 'monad') {
-            switchToMapView(false);
-        }
-        update();
-        history.replaceState(null, '', window.location.pathname + window.location.search);
-        return;
-    }
     const oldTag = activeTag;
     activeTag = tag;
     _syncTagToSearchBox();
-
-    // History landed on exactly the tag filter the pre-monad snapshot belongs to, so un-stale it and let switchToMapView restore the zoom/pan.
-    if (_savedMapCamera && _savedMapCamera.stale
-        && (_savedMapCamera.activeTag || '') === tag) {
-        delete _savedMapCamera.stale;
-    }
 
     // Ensure tag fade transitions are not suppressed (Safari can have body.notransition set briefly).
     document.body.classList.remove('notransition');
@@ -2010,8 +2297,18 @@ const porterStem = (() => {
 })();
 
 // ── Tokenizer shared by indexing and querying ───────────────────────
+/** Lower case without accents, for the index and the query alike: "viegas" and "viégas" both find Viégas. An accented
+ *  letter left as it is would also split its word in two, since a token is a run of a-z and 0-9. NFD takes most letters
+ *  apart into a base and its mark; the few that have no such form are spelled out. */
+const _FOLD_LETTERS = { 'ß': 'ss', 'ø': 'o', 'æ': 'ae', 'œ': 'oe', 'ł': 'l', 'đ': 'd', 'ð': 'd', 'þ': 'th', 'ı': 'i' };
+function foldText(text) {
+    const s = String(text || '').toLowerCase();
+    if (!/[^\x00-\x7f]/.test(s)) return s;
+    return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[ßøæœłđðþı]/g, (c) => _FOLD_LETTERS[c]);
+}
+
 function tokenize(text) {
-    return text.toLowerCase().match(/[a-z0-9]+/g) || [];
+    return foldText(text).match(/[a-z0-9]+/g) || [];
 }
 
 /** Stem tokens for search. */
@@ -2030,7 +2327,7 @@ function parseSearchTerms(query) {
 
     while ((match = re.exec(query)) !== null) {
         if (match[2] !== undefined) {
-            const phrase = match[2].trim().toLowerCase();
+            const phrase = foldText(match[2].trim());
             if (phrase) terms.push({ type: 'phrase', value: phrase });
         } else {
             const token = match[0].trim();
@@ -2045,7 +2342,7 @@ function parseSearchTerms(query) {
     return terms;
 }
 
-// Search scoring: case-insensitive across authors, source, title, subtitle, tags, text, url and precomputed stems. Every term has to match; a matching item scores 1.
+// Search scoring: ignores case and accents, across item key, authors, source, title, subtitle, tags, text, url and precomputed stems. Every term has to match; a matching item scores 1.
 function computeSearchScores(query) {
     const scores = {};
 
@@ -2062,6 +2359,8 @@ function computeSearchScores(query) {
 
     for (const item of items) {
         const rawFields = [
+            // The item key (BibTeX citation key, e.g. "wei2026epistemic"), so a pasted or typed key finds its item.
+            item.id,
             // The full title, which already contains the subtitle text: indexing
             // item.subtitle beside it would weight those words twice.
             item.title,
@@ -2071,7 +2370,7 @@ function computeSearchScores(query) {
             item.text,
             (item.url || '').replace(/\/\/www\./g, '//')
         ];
-        const haystack = rawFields.join(' ').toLowerCase();
+        const haystack = foldText(rawFields.join(' '));
         const stemHaystack = item.stems || '';
 
         let matchesAllTerms = true;
@@ -2163,13 +2462,22 @@ function hydrate(data) {
                 text: src.text || '',
                 tags: Array.isArray(src.tags) ? src.tags.slice() : [],
                 links: [],
-                // The small tier rides along on the item; _ingestItemImages reads it.
-                image: (src.image && src.image.src) ? src.image : null,
+                // Size and average colour of the item's image; _ingestItemImages reads them. The thumbnail itself
+                // comes separately, in items.bin.
+                image: (src.image && typeof src.image === 'object') ? src.image : null,
+                // The entry's post on datavis.social, for the items the daily thread has reached. Kept whole rather
+                // than reduced to its url: the post's own id and date are in the record too, and wanting those is
+                // nearer than another pass through here. See the MASTODON LINK section in components.js.
+                mastodon: (src.mastodon && src.mastodon.url) ? src.mastodon : null,
                 // Map position, precomputed by prepare.js.
                 umap_x: +src.umap_x,
                 umap_y: +src.umap_y,
                 // Curated one-directional related keys, closed both ways below.
                 _relatedKeys: Array.isArray(src.links) ? src.links.slice() : [],
+                /* The ring's other neighbours, ranked by prepare.js (tf-idf cosine over title, abstract and tags)
+                   and already capped so that links + similar never exceeds the ring. Curated links are NOT in here,
+                   because the ring places those unconditionally. */
+                similar: Array.isArray(src.similar) ? src.similar.slice() : [],
                 // Position in the file: the collection's own order, and the last tiebreak when two entries were
                 // added on the same day (see _compareItemsByYearAndSource).
                 _parseIndex: index
@@ -2248,7 +2556,7 @@ function _compareItemsByYearAndSource(a, b) {
 
 const imageMeta = {};
 
-// Two tiers: 's' is the thumbnail inlined in items.json, capped by max side; 'l' is the image file,
+// Two tiers: 's' is the thumbnail from items.bin, capped by max side; 'l' is the image file,
 // whose pixel size items.json carries as image.w / image.h.
 const IMG_TIER_MAX = { s: 128 };
 
@@ -2358,7 +2666,7 @@ function _isSrcTier(img, tier) {
     const src = (img.currentSrc || img.getAttribute('src') || img.src) || '';
     if (!src) return false;
     // Only ever asked about the large tier (setImgTier answers 's' before it gets here). The tiers have no path to
-    // match on — the small one is inlined in items.json and the large one is the single file in images/ — so they
+    // match on — the small one is a data: URI made from items.bin and the large one is the single file in images/ — so they
     // are told apart by how they arrive: inline is small, a request is large.
     return src.indexOf('data:') !== 0;
 }
@@ -2376,19 +2684,23 @@ function _setImgSrc(img, url) {
     // The stub colour is left in place under a real bitmap: it is set for good when the image element is created (see the article factory and _listItemHtml).
 }
 
-/** The item's actual small image, inline from items.json, or the stub when it has no image. Used wherever a real small image is wanted unconditionally: list rows and the markup builder. */
+/** The item's actual small image, or the stub when it has no image or items.bin has not arrived yet (then
+ *  _refreshSmallImages puts it in). Used wherever a real small image is wanted unconditionally: list rows, grid
+ *  cards, trail tiles and the markup builder. */
 function _smallSrcFor(id) {
     const b = _imgBundle[id];
-    return b ? b.src : _STUB_SRC;
+    return (b && b.src) ? b.src : _STUB_SRC;
 }
 
 function _resolveSmallSrc(id, opts) {
     const forceReal = !!(opts && opts.forceReal);
     const b = _imgBundle[id];
     // No image property means no image exists. There is nothing to reveal and
-    // nothing to request: the average-colour stub is the final state.
-    if (!b || !forceReal) return _STUB_SRC;
-    // The small tier is inline, so revealing costs a decode and no round trip.
+    // nothing to request: the average-colour stub is the final state. And while
+    // items.bin is still on its way the stub stands in (_setSmallSrc marks
+    // the image, and _refreshSmallImages reveals it once the bytes are here).
+    if (!b || !forceReal || !b.src) return _STUB_SRC;
+    // The small tier is in memory, so revealing costs a decode and no round trip.
     return b.src;
 }
 
@@ -2404,6 +2716,12 @@ function _setSmallSrc(img, id, opts) {
     }
     const url = _resolveSmallSrc(id, opts);
     const isStub = url === _STUB_SRC;
+    // A reveal asked for before items.bin arrived: _refreshSmallImages makes it once it has.
+    try {
+        const b = _imgBundle[id];
+        if (isStub && opts && opts.forceReal && b && !b.src) img.dataset._awaitSmall = '1';
+        else delete img.dataset._awaitSmall;
+    } catch (e) { /* noop */ }
     // Record the intent, so _sweepImageHealth can tell a DELIBERATE stub (off-viewport, or
     // zoomed out past the reveal) from a reveal that was asked for and never landed. Keyed
     // on the resolved URL rather than on opts.forceReal.
@@ -2585,6 +2903,8 @@ function purgeHighResImages() {
         for (const img of mainImgs) {
             const art = img.closest && img.closest('article');
             const id = art && art.id ? art.id.replace(/^i_/, '') : _inferImgId(img);
+            // The two items a selection is swapping are left where they are until its move lands (_monadSwapTiersWhenSettled).
+            if (_monadTierHold && id && (id === _monadTierHold.from || id === _monadTierHold.to)) continue;
             if (viewMode === 'monad' && id && selectedMonadId && id === selectedMonadId) {
                 // Monad center: use the large tier immediately (avoids iOS Safari jump during click-zoom).
                 setImgTier(img, 'l');
@@ -2606,11 +2926,40 @@ function purgeHighResImages() {
     } catch (err) { /* noop */ }
 }
 
+/* A desktop selection's tier changes, held until its move has landed. The new centre went to the large file the
+   moment it was chosen, and the file arrived whenever the network and the decoder were done: in the middle of the
+   move as often as not, where swapping the bitmap of an image that is growing under a transform made Safari
+   re-rasterise its layer at the new size mid-flight, a visible stall and a second change of sharpness on top of the
+   motion. The outgoing centre dropped to its small image in the very first frame, while it was still shrinking.
+   Now the large file is fetched and decoded off the main thread (a detached Image) while the move runs, both swaps
+   wait until it and the text reveal are over, and then go in on one frame. Phones keep the immediate path, for the
+   iOS Safari jump noted on updateMonadCenterTiering. */
+let _monadTierHold = null;   // { from, to } item ids while a swap is held
+function _monadSwapTiersWhenSettled(fromId, toId) {
+    _monadTierHold = { from: fromId || null, to: toId };
+    if (toId && !_hasNoImage(toId)) _preloadTier(toId, 'l').catch(() => {});
+    _afterSettled('monad.tierSwap', () => {
+        _monadTierHold = null;
+        // Whatever the view is by now: the sweeps put each image where that view wants it, and a held pair left at
+        // its old tiers by a switch away from the item has to be swept back too.
+        requestAnimationFrame(() => {
+            updateMonadCenterTiering();
+            purgeHighResImages();
+        });
+    }, { busy: () => _viewTransitionActive() || _zoomAnimating, stepMs: 60, capMs: 3000 });
+}
+/** Drop a held swap, for a selection that sets its tiers at once. */
+function _monadReleaseTierHold() {
+    _cancel('monad.tierSwap');
+    _monadTierHold = null;
+}
+
 // Monad centre tiering: the centre image goes to the large tier as soon as it is the centre.
 function updateMonadCenterTiering() {
     // Keep the monad center image at the large tier immediately (no zoom-threshold upgrades),
     // so iOS Safari doesn't jump when zooming in.
     if (viewMode !== 'monad' || !selectedMonadId) return;
+    if (_monadTierHold) return;
     const ca = _articleById(selectedMonadId);
     const ci = ca ? ca.querySelector('img') : null;
     if (ci) setImgTier(ci, 'l');
@@ -2626,17 +2975,18 @@ function updateMonadCenterTiering() {
 
 // Per-item average RGB, seeded from items.json by _applyImageBundle. An item with no entry has no image, and _stubFillForId serves --midgray; no colour is ever fabricated.
 const _stubColor = Object.create(null);
-/* ══ SMALL TIER (inline in items.json) ═════════════════════════════════════
-   The entire small tier travels with the data: every item that has an image
-   carries an image object: w, h, the average colour its stub is painted in,
-   and the small webp itself as a data: URI.
+/* ══ SMALL TIER (items.json + items.bin) ════════════════════════════
+   In two parts, so the first paint waits for neither the other. Every item that
+   has an image carries an image object in items.json: w, h and the average
+   colour its stub is painted in, which is all the layout needs. The small webps
+   travel together in items.bin, asked for in the page's <head> beside
+   items.json and applied when they arrive (_applySmallBundle); until then each
+   thumbnail is its stub colour. Each becomes a data: URI here, so everything
+   that tells the small tier from the large file by that prefix still can.
    An item with no image has NO image property: absence is the signal, so
    nothing needs a placeholder file and no request is ever spent on one.
-   This removes the per-thumbnail requests, the separate manifest request, and
-   the boot probe that fetched and canvas-sampled every small image to learn
-   dimensions, the placeholder verdict and the colour. m and l stay file-based:
-   they are fetched one at a time for a selection or the lightbox. Written by
-   prepare.js. */
+   The large image stays file-based: fetched one at a time for a selection or
+   the lightbox. Written by prepare.js, which describes the file's layout. */
 const _imgBundle = Object.create(null);
 // Side length seeded for an item with no image, so it lays out as a square. Only the 1:1 ratio matters.
 const _NO_IMAGE_DIM = 1000;
@@ -2647,7 +2997,7 @@ function _ingestItemImages(list) {
     let n = 0;
     for (const it of list) {
         const im = it && it.image;
-        if (!im || !im.src) continue;
+        if (!im) continue;
         // Channels are read with a finite test rather than `|| 128`, so a
         // dominant colour with a zero channel keeps its zero instead of
         // silently becoming mid-grey.
@@ -2656,11 +3006,68 @@ function _ingestItemImages(list) {
             nw: (+im.w) || 0,
             nh: (+im.h) || 0,
             rgb: [ch(im.r), ch(im.g), ch(im.b)],
-            src: im.src,
+            // Filled in by _applySmallBundle. (An items.json from before the split still carries it inline.)
+            src: im.src || '',
         };
         n++;
     }
     return n;
+}
+
+/** Read items.bin (its layout is described in prepare.js) into the bundle's src fields, as data: URIs, and
+ *  put the thumbnails into whatever is already on the page. Returns how many it took. Ids the collection does not
+ *  have are skipped, as is a file that is not one of these: then every thumbnail stays its colour. */
+function _applySmallBundle(buf) {
+    const bytes = new Uint8Array(buf);
+    if (bytes.length < 8 || String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) !== 'DIDS') return 0;
+    const headLen = new DataView(buf).getUint32(4, true);
+    const start = 8 + headLen;
+    let index;
+    try { index = JSON.parse(new TextDecoder().decode(bytes.subarray(8, start))); } catch (e) { return 0; }
+    let n = 0;
+    for (const [id, offset, length] of index) {
+        const b = _imgBundle[id];
+        if (!b || start + offset + length > bytes.length) continue;
+        b.src = 'data:image/webp;base64,' + _base64(bytes.subarray(start + offset, start + offset + length));
+        n++;
+    }
+    if (n) _refreshSmallImages();
+    return n;
+}
+
+/** Base64 of a byte array, in slices small enough for String.fromCharCode's argument limit. */
+function _base64(bytes) {
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(bin);
+}
+
+/** Put the thumbnails into the images built while items.bin was on its way: the list's, the grid's and the
+ *  trail's, which always show theirs, and the map's that asked to be revealed (marked by _setSmallSrc). The rest
+ *  of the map stays its colour until a reveal asks, as it would have anyway. */
+function _refreshSmallImages() {
+    for (const it of items) {
+        const img = it._article && it._article.querySelector('img');
+        if (img && img.dataset._awaitSmall === '1') _setSmallSrc(img, it.id, { forceReal: true });
+    }
+    const swap = (img, id) => {
+        const b = id && _imgBundle[id];
+        if (!b || !b.src || img.getAttribute('src') !== _STUB_SRC) return;
+        // The grid remembers the small source it falls back to from the full file; it was the stub until now.
+        const state = typeof _gridImageSourceState !== 'undefined' ? _gridImageSourceState.get(img) : null;
+        if (state) {
+            state.smallSrc = b.src;
+            if (state.highRes) return;
+        }
+        _setImgSrc(img, b.src);
+    };
+    document.querySelectorAll('img.list-thumb, img.grid-thumb').forEach((img) => swap(img, img.dataset.id));
+    document.querySelectorAll('img.trail-thumb').forEach((img) => {
+        const tile = img.closest('[data-id]');
+        swap(img, tile && tile.getAttribute('data-id'));
+    });
 }
 
 /** Seed each item's dimensions, no-image verdict and stub colour from items.json, where prepare.js computed them from the source image. */
@@ -2803,7 +3210,7 @@ function getOrCreateArticle(item) {
         img.onload = function() {
             // Ignore the 1x1 stub, which would corrupt intrinsic dimensions and the
             // loaded class. Tested against _STUB_SRC, not the data: prefix: the small
-            // tier is inlined from items.json, so it is a data: URI with REAL dimensions
+            // tier is made from items.bin as a data: URI with REAL dimensions
             // and must run through everything below.
             const cur = this.currentSrc || this.src || '';
             if (cur === _STUB_SRC) return;
@@ -2933,13 +3340,19 @@ function getOrCreateArticle(item) {
 
 /** A title or subtitle's text, inside the link to the item's url when it has one (inert outside the open item, see .title-link). */
 function _fillTitle(el, item, text) {
-    if (!item.url) { el.textContent = text; return; }
+    /* The words themselves are in a span of their own (.title-text, in every view's titles), so that an underline
+       can be set on the very element that holds the text: one set on the title around it reaches the text through
+       the link, and Safari then draws a dotted one solid. See the visited mark, trail.js. */
+    const words = document.createElement('span');
+    words.className = 'title-text';
+    words.textContent = text;
+    if (!item.url) { el.appendChild(words); return; }
     const a = document.createElement('a');
     a.className = 'title-link';
     a.href = item.url;
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
-    a.textContent = text;
+    a.appendChild(words);
     el.appendChild(a);
 }
 
@@ -3041,13 +3454,15 @@ function _sweepLabelStacks() {
         return;
     }
     if (viewMode !== 'map' && viewMode !== 'search') return;
-    const wantStack = zoom > LABEL_STACK_ZOOM;
+    const wantStack = zoom > _labelStackZoom();
     for (let i = 0, len = items.length; i < len; i++) {
         const it = items[i];
         if (!it || !it._labelStackBuilt) continue;
         // _labelsCulled is the desktop/search cull; mobile only tracks
-        // _mapOffscreen. Either means "nothing to show here".
-        if (!wantStack || it._labelsCulled || it._mapOffscreen) _releaseLabelStack(it);
+        // _mapOffscreen, and builds nothing for a filtered-out item. Any of
+        // them means "nothing to show here".
+        if (!wantStack || it._labelsCulled || it._mapOffscreen
+            || (isMobile && it._article && it._article.classList.contains('tag-filtered-out'))) _releaseLabelStack(it);
     }
 }
 
@@ -3109,23 +3524,36 @@ function _ensureDetailContent(item) {
     }
 
 
-    // Linked items (internal)
-    if (item.links && item.links.length) {
+    /* Related items: the curated links first, under a dash, then the nearest neighbours under a bullet, in the
+       order prepare.js ranked them (decreasing similarity). The same set the ring would show, and in the same
+       order, so the list and the ring are two readings of one answer rather than two answers. */
+    {
         const itemById = _getTagItemById();
-        const uniq = [...new Set(item.links)]
+        const linked = [...new Set(item.links || [])]
             .map(x => (x || '').toString().trim())
             .filter(id => id && id !== item.id && itemById && itemById[id]);
-        if (uniq.length) {
+        const taken = new Set(linked);
+        const similar = (item.similar || [])
+            .map(e => (e && e.id) ? String(e.id) : '')
+            .filter(id => id && id !== item.id && itemById && itemById[id] && !taken.has(id));
+        if (linked.length || similar.length) {
             const see = document.createElement('div');
             see.className = 'seealso';
-            for (let i = 0; i < uniq.length; i++) {
-                const id = uniq[i];
+            const add = (id, isSimilar) => {
                 const a = document.createElement('a');
-                a.className = 'seealso-link';
+                a.className = isSimilar ? 'seealso-link seealso-similar' : 'seealso-link';
                 a.href = _formatAddress({ i: id });
-                a.textContent = (itemById[id] && itemById[id].shorttitle) ? itemById[id].shorttitle : id;
+                a.setAttribute('data-id', id);
+                // The whole title here, subtitle and all — see the note on the list's own builder. In a span of its
+                // own, as every title is (see _fillTitle), for the mark of an item already visited.
+                const words = document.createElement('span');
+                words.className = 'title-text';
+                words.textContent = (itemById[id] && (itemById[id].title || itemById[id].shorttitle)) || id;
+                a.appendChild(words);
                 see.appendChild(a);
-            }
+            };
+            for (let i = 0; i < linked.length; i++) add(linked[i], false);
+            for (let i = 0; i < similar.length; i++) add(similar[i], true);
             frag.appendChild(see);
         }
     }
@@ -3176,27 +3604,22 @@ function _releaseDetailContent(id) {
 }
 const _infoOverlayRef = document.getElementById('info-overlay');
 
-/* The monad-centre text clamp in lines, kept manually in sync with the --text-fit-max pair in the CSS (lines x 1.3em, and the slope is that over 0.65). */
-const _MONAD_TEXT_VISIBLE_LINES_CLAMPED = 8;
-const _MONAD_TEXT_VISIBLE_LINES_NOIMG = 15;
 /* How far past the clamp a description may run and still be shown whole. Hiding one or two lines behind a fade
    and a click is a poor bargain for the reader: the cue promises more than it delivers, and the click gives back
    less than the interruption cost. */
 const _MONAD_TEXT_CLAMP_SLACK_LINES = 2;
 
-/** How many lines this item's description shows before it clamps. An item with no image gets more of them: see the placeholder rule in the CSS, which this mirrors. */
-function _monadClampLines(el) {
-    const art = (el && el.closest) ? el.closest('article') : null;
-    return (art && art.classList.contains('placeholder-img'))
-        ? _MONAD_TEXT_VISIBLE_LINES_NOIMG
-        : _MONAD_TEXT_VISIBLE_LINES_CLAMPED;
+/** How many lines this description shows before it clamps: --text-fit-lines, which the stylesheet sets per case (more
+ *  without an image, fewer in a short window) and builds the clamp's height from. */
+function _monadClampLines(textEl) {
+    return parseFloat(getComputedStyle(textEl).getPropertyValue('--text-fit-lines')) || 8;
 }
 
 /** What sits over a view is closed before it changes: a running zoom animation, the lightbox and the info panel. */
 function _closeOverlaysForViewChange() {
     _cancel('zoom.animation');
     if (lightboxOpen) closeLightbox(true);
-    if (_infoOverlayRef.classList.contains('visible')) hideInfo(false);
+    if (infoIsOpen()) closeInfo(false);
 }
 
 
@@ -3216,7 +3639,7 @@ let _overscrollRAF = 0;
 function _measureOverscroll() {
     const el = document.scrollingElement;
     let over = 0;
-    if (el && isMobile && _isPanelView()) {
+    if (el && isTouchFirst && _isPanelView()) {
         const y = window.scrollY || el.scrollTop || 0;
         // The furthest the page scrolls without bouncing is set by the visual viewport, which Safari's toolbars resize;
         // the document's clientHeight does not follow them, and bounded by it an ordinary scroll to the bottom read as a bounce.
@@ -3371,29 +3794,38 @@ function _composeDocTitle() {
     /* Behind the welcome card the reader has not arrived at a view yet, so the tab carries the page's own name,
        whole, rather than naming a map they are not looking at. _hideWelcome writes the real title on its way out. */
     if (typeof _welcomeOpen === 'function' && _welcomeOpen()) return originalTitle;
-    const selId = (viewMode === 'list') ? listSelectedId
+    // Over the trail neither the filter nor the open item of the view underneath is what the reader is looking at.
+    const onTrail = document.body.classList.contains('trail-open');
+    const selId = onTrail ? null
+        : (viewMode === 'list') ? listSelectedId
         : (viewMode === 'grid') ? gridSelectedId
         : selectedMonadId;
     const it = selId ? _getTagItemById()[selId] : null;
-    const q = (searchQuery || '').trim();
-    const t = (activeTag || '').trim();
+    const q = onTrail ? '' : (searchQuery || '').trim();
+    const t = onTrail ? '' : (activeTag || '').trim();
     const parts = [];
     // The panel is the narrowest thing on screen while it is open, so it reads first, and the view behind it is still named, because it is still what the reader returns to.
     if (document.body.classList.contains('info-open')) parts.push('About');
-    if (q.length >= 2) parts.push(q);
-    else if (t) parts.push('#' + t);
+    // The trail likewise is named first. It stands for the whole page while it is up, so no view is named after it.
+    if (onTrail) parts.push('Trail');
+    // The open item first, as the narrowest thing named, then the filter it was found under.
     /* shorttitle, which is what the interface sets in bold everywhere an item is named: the map label, the list row,
        the grid card, the detail heading. `title` is the whole citation with its subtitle attached (see splitTitle),
        long enough that the rest of the tab's text would be cut off before it. */
     if (it && (it.shorttitle || it.title)) parts.push(it.shorttitle || it.title);
+    if (q.length >= 2) parts.push(q);
+    else if (t) parts.push('#' + t);
+    // The view before the page's name, which closes the title: "#feminism · Map · Data in Dialogue".
+    if (!onTrail) parts.push(_docTitleView());
     parts.push(titleBase);
-    parts.push(_docTitleView());
     return parts.join(DOC_TITLE_SEP);
 }
 
 /** Re-read the state and write the title. Composing from scratch means there is no ordering to get wrong beyond calling it after a change rather than before. */
 function _updateDocTitle() {
     document.title = _composeDocTitle();
+    // Every change of selection passes through here, in every view, which is what the trail records (trail.js).
+    if (typeof _trailNote === 'function') _trailNote();
 }
 
 /* Where the list and the grid were scrolled to when the detail took over. */
@@ -3474,11 +3906,11 @@ function _modeBridgeSelected(id, doSwitch) {
     const bridge = document.getElementById('mode-bridge');
     if (!bridge || !id) { doSwitch(); return; }
     if (_modeBridgeInFlight) { _stubBridgeCancel(); doSwitch(); return; }
-    // Mobile: skip the morph bridge entirely. View transitions snap.
-    if (isMobile) { doSwitch(); return; }
+    // The phone page with its motion off (see MOTION ON A PHONE): skip the morph bridge entirely.
+    if (_still()) { doSwitch(); return; }
 
-    const STAGE_MS = 375;
-    const MOVE_MS = UI_TRANS_MS;   // clone travel = the app's normal 750ms move
+    const STAGE_MS = MID_MS;
+    const MOVE_MS = SLOW_MS;   // clone travel = the app's normal 800ms move
     const BRIDGE_DUR_MS = 2 * STAGE_MS + MOVE_MS;
 
     // 1. Capture source rect.
@@ -3601,8 +4033,8 @@ function _modeBridgeSelected(id, doSwitch) {
 // Stub-colour rect bridge for UNSELECTED view switches (list to map/search): every item travels between its two
 // positions as a stub-coloured rectangle on the single #stub-bridge canvas.
 
-const _SB_STAGE_MS = 375;      // fade stages; equals the image bridge's STAGE_MS
-const _SB_MOVE_MS = 2 * UI_TRANS_MS;   // both travel legs; double the normal
+const _SB_STAGE_MS = MID_MS;      // fade stages; equals the image bridge's STAGE_MS
+const _SB_MOVE_MS = 2 * SLOW_MS;   // both travel legs; double the normal
                                        // move: the column moment needs room
 const _SB_GATHER_MS = Math.round(_SB_MOVE_MS * 0.4);   // leg 1: source → column
 const _SB_DISPERSE_MS = _SB_MOVE_MS - _SB_GATHER_MS;   // leg 2: column → target
@@ -3727,7 +4159,8 @@ function _stubSizeVisibleListThumbs() {
     } else {
         colW = Math.max(0, (rect.width - gap) / 3);
     }
-    const areaBase = _listThumbArea(false);
+    const imgArea = _listThumbArea(false, true);
+    const phArea = _listThumbArea(false) / 30;
 
     // Write pass: sizes come from the markup's data-nw/nh: no layout reads.
     const maxRows = Math.min(rows.length, Math.ceil(window.innerHeight / 48) + 12);
@@ -3746,8 +4179,10 @@ function _stubSizeVisibleListThumbs() {
         const nw = parseFloat(img.dataset.nw) || 0;
         const nh = parseFloat(img.dataset.nh) || 0;
         if (!(nw > 0 && nh > 0)) continue;
-        const area = areaBase * (row.classList.contains('placeholder-img') ? 1 / 15 : 1);
+        const isPh = row.classList.contains('placeholder-img');
+        const area = isPh ? phArea : imgArea;
         let scale = Math.sqrt(area / (nw * nh));
+        if (!isPh) scale = Math.min(scale, Math.sqrt(area * GRID_FILL_RATIO) / nw);
         if (colW > 0 && nw * scale > colW) scale = colW / nw;
         img.style.transition = 'none';
         img.style.width = Math.max(1, Math.round(nw * scale)) + 'px';
@@ -3768,6 +4203,12 @@ function _stubBridgeAnimate(sources, opts) {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.round(vw * dpr);
     canvas.height = Math.round(vh * dpr);
+    /* And the box it is shown in, to the same window: the stylesheet's 100vh is the tall viewport on a phone, with
+       the browser's bars away, while the rects are measured in the window as it is, bars and all. Left at 100vh the
+       drawing was stretched down the screen by the bars' height, and every rect stood lower than its item the
+       further down it was. */
+    canvas.style.width = vw + 'px';
+    canvas.style.height = vh + 'px';
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     const M = _SB_EDGE_MARGIN;
@@ -4071,15 +4512,23 @@ function _stubSwitchTeardown() {
     }
 }
 
+/** Before a switch covers the map: body.stub-bridging takes the articles' transitions away, and the items still on
+ *  their way in (_revealScattered) would all show at once while the cover is only coming up. They stay as far along as
+ *  they are until it is opaque. */
+function _holdRevealsForSwitch() {
+    if (!_isPanelView()) _settleReveals(() => true, _SB_STAGE_MS + 100, true);
+}
+
 /** Staged view switch with the all-items rect animation, used when NO item is selected (the selected case runs
- *  through _modeBridgeSelected, which morphs only that image). doSwitch is DEFERRED to t=375ms, after the
+ *  through _modeBridgeSelected, which morphs only that image). doSwitch is DEFERRED to t=400ms, after the
  *  outgoing fade: running it at t=0 caused a visible reflow blink on the still-opaque outgoing surface. */
 function _stubRectSwitch(doSwitch) {
     const reducedMotion = _prefersReducedMotion();
     /* Phones switch instantly. Every view there is an opaque full-screen overlay, so there is nothing for the
        surfaces to blend THROUGH (the fade only held the arriving view back) and this was the last path still setting
-       body.mode-xfade on mobile. */
-    if (isMobile) { doSwitch(); return; }
+       body.mode-xfade on mobile. With the phone page's motion on (see MOTION ON A PHONE) they travel as on the
+       desktop page. */
+    if (_still()) { doSwitch(); return; }
     if (reducedMotion || !document.getElementById('stub-bridge')) {
         _crossfadeSwitch(doSwitch);
         return;
@@ -4105,12 +4554,13 @@ function _stubRectSwitch(doSwitch) {
 
     // stub-bridging goes on now so the to-list rules fade the outgoing main and netvis from t=0 without body.list-view, and so the article transition suppression is already in place when the deferred doSwitch runs -
     // triggerAnimation and the camera fit then snap the incoming view straight to its final layout behind the held-invisible surface.
+    _holdRevealsForSwitch();
     document.body.classList.add('mode-xfade', 'mode-xfade-staged', directionClass, 'stub-bridging');
     void document.body.offsetHeight;
 
     // No mode-xfade-out on the stub path: the outgoing surface is covered by the curtain rather than faded via CSS. The list release and teardown are scheduled in mid, below, once the re-anchored timeline is known.
 
-    // 3. Start the rect layer on the sources; targets follow at t=375ms.
+    // 3. Start the rect layer on the sources; targets follow at t=400ms.
     _stubBridgeAnimate(sources, { listSide: startWasList ? 'source' : 'target' });
 
     // 4) The deferred switch runs once the outgoing surface has fully faded, so none of its reflow is visible; it measures the targets and feeds them to the running animation just before the gather leg.
@@ -4162,10 +4612,10 @@ function _bridgeCarriedImage() {
 }
 
 /** The grid's animated switch, to or from any view: the list-map rect bridge in direct mode. */
-const GRID_BRIDGE_MOVE_MS = UI_TRANS_MS;
+const GRID_BRIDGE_MOVE_MS = SLOW_MS;
 function _gridRectSwitch(doSwitch) {
     const reducedMotion = _prefersReducedMotion();
-    if (isMobile || reducedMotion || !document.getElementById('stub-bridge')) {
+    if (_still() || reducedMotion || !document.getElementById('stub-bridge')) {
         doSwitch();
         return;
     }
@@ -4175,6 +4625,7 @@ function _gridRectSwitch(doSwitch) {
         return;
     }
     const sources = _stubCaptureRects();
+    _holdRevealsForSwitch();
     document.body.classList.add('stub-bridging');
     _stubBridgeAnimate(sources, { direct: true, moveMs: GRID_BRIDGE_MOVE_MS, image: _bridgeCarriedImage() });
 
@@ -4248,7 +4699,7 @@ function _armBridgeMid(mid, moveMs) {
 /** Wrap a view-mode switch in sequential cross-fade classes (reduced motion). main to list (parallel-ish): the
  *  outgoing main fades out while the incoming list fades in, with doSwitch at t=0, since adding body.list-view is
  *  what drives #list-view's own fade-in. list to main (fully sequenced): the list fades out on its untouched
- *  layout, doSwitch runs at t=375ms once it is invisible so removing body.list-view can't cause visible reflow,
+ *  layout, doSwitch runs at t=400ms once it is invisible so removing body.list-view can't cause visible reflow,
  *  and the incoming main fades in after. */
 function _crossfadeSwitch(doSwitch) {
     const startWasList = (viewMode === 'list');
@@ -4287,13 +4738,13 @@ function _crossfadeSwitch(doSwitch) {
         });
         setTimeout(() => {
             runSwitchSafely();
-        }, 375);
+        }, MID_MS);
     } else {
         // main to list keeps the parallel flow: doSwitch adds the list-view class, which drives #list-view's own fade-in, while the outgoing main fades via the to-list rule.
         runSwitchSafely();
     }
-    // Cleanup window: the sequenced path needs its fade-out, the switch and its fade-in (1125ms), the parallel path just UI_TRANS_MS.
-    const totalMs = startWasList ? 1125 : UI_TRANS_MS;
+    // Cleanup window: the sequenced path needs its fade-out, the switch and its fade-in (three times MID_MS), the parallel path just SLOW_MS.
+    const totalMs = startWasList ? 3 * MID_MS : SLOW_MS;
     setTimeout(cleanup, totalMs + 20);
 }
 
@@ -4337,7 +4788,7 @@ function _openMapSide(sel, q) {
         switchToMonadView(sel, true, false);
     } else if (q.length >= 2) {
         switchToSearchView(q, false);
-        history.pushState(null, '', '#q:' + encodeURIComponent(q));
+        _pushAddress('#q:' + encodeURIComponent(q));
     } else {
         switchToMapView(true);
     }
@@ -4404,6 +4855,7 @@ function continuousUpdate() {
     }
 
     if (moved) {
+        clampPan();   // as a drag is
         update();
     }
 
@@ -4450,21 +4902,35 @@ function _openSearchShortcut() {
         }
         _updateCancelButton();
         renderList(); // instant (no fade): the box is opening and will filter as you type
-        if (listView) _scrollListToTop(330);
+        if (listView) _scrollListToTop(MID_MS);
     }
 
     openSearch();
 }
 
 window.addEventListener('keydown', (e) => {
-    /* A key pressed over the welcome card is the reader getting on with it, so the card steps aside and the
-       shortcut runs on the atlas behind in the same press: reaching for a view or the search should not cost a
-       dismissal first. Two exceptions: Tab, which belongs to the card's own two buttons, and Escape, which has
-       nothing to reset on the parameterless address the card appears on, so dismissing is all it means there. */
+    // Nothing to act on yet while the atlas loads; the browser keeps its own keys.
+    if (_booting()) return;
+
+    /* Over the welcome card a few keys press one of its two buttons, lit as a click would light it, and nothing
+       else reaches the atlas behind. Escape, Enter, Space and → are "Start Exploring"; I and ← are "Learn More",
+       which opens the about panel. Enter and Space on a focused button press that button. Tab moves between the
+       two; any other key is ignored here, and modified keys are left to the browser. */
     if (typeof _welcomeOpen === 'function' && _welcomeOpen()) {
-        if (e.key === 'Tab') return;
-        _hideWelcome();
-        if (e.key === 'Escape') { e.preventDefault(); return; }
+        if (e.key === 'Tab' || e.metaKey || e.ctrlKey || e.altKey) return;
+        const focused = document.activeElement && document.activeElement.closest
+            && document.activeElement.closest('#welcome button');
+        const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+        let btn = null;
+        if ((k === 'Enter' || k === ' ') && focused) btn = focused;
+        else if (k === 'Escape' || k === 'Enter' || k === ' ' || k === 'ArrowRight') btn = document.getElementById('welcome-start');
+        else if (k === 'ArrowLeft' || k === 'i') btn = document.getElementById('welcome-more');
+        if (btn) {
+            e.preventDefault();
+            _pressFeedback(btn);
+            btn.click();
+        }
+        return;
     }
 
     /* A key is a decision, so a running shuffle walk ends here — before the branches below, so the key it ends on
@@ -4502,13 +4968,7 @@ window.addEventListener('keydown', (e) => {
     if (e.key === 'i') { // toggle info panel
         _netMarkInteraction(260);
         e.preventDefault();
-        if (infoOverlay.classList.contains('visible')) {
-            _flashInfoClose();
-            hideInfo();
-        } else {
-            _flashButton('info-btn');
-            showInfo();
-        }
+        toggleInfo(true);
         return;
     }
     /* 1, 2, 3 name the views in the switcher's own left-to-right order, so the key is the position and there is nothing to learn beyond reading the button. */
@@ -4567,6 +5027,8 @@ window.addEventListener('keydown', (e) => {
     /* Enter opens the source of whatever entry is open, in any of the three views: the keyboard twin of clicking
        its title. With nothing open it does nothing, rather than guessing at one. */
     if (e.key === 'Enter') {
+        // Not from under the about panel, nor when the key is pressing a button or following a link that has the focus.
+        if (infoIsOpen() || (e.target.closest && e.target.closest('button, a[href]'))) return;
         const openId = _selectedItemId();
         const openItem = openId ? _getTagItemById()[openId] : null;
         if (openItem && openItem.url) {
@@ -4578,7 +5040,7 @@ window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
         _netMarkInteraction(260);
         if (lightboxOpen) { closeLightbox(); return; }
-        if (infoOverlay.classList.contains('visible')) { _flashInfoClose(); hideInfo(); return; }
+        if (infoIsOpen()) { _flashInfoClose(); closeInfo(); return; }
 
         const hadSearch = !!(searchInput && searchInput.value && searchInput.value.trim()) || ((searchQuery || '').trim().length >= 2);
         const hadTag = !!(activeTag && activeTag.trim());
@@ -4606,7 +5068,7 @@ window.addEventListener('keydown', (e) => {
                 else setListSelection(listSelectedId, false, true, true, true);
             } else if (listView) {
                 // Escape clears what is IN the list (a selection, then the filters) and then returns to the top.
-                _scrollListToTop(330);
+                _scrollListToTop(MID_MS);
             }
 
             _updateCancelButton();
@@ -4671,10 +5133,17 @@ window.addEventListener('keydown', (e) => {
     }
 
 
+    // Over an open image the keys that would move the view behind it close it instead, in every view.
+    if (lightboxOpen && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key)) {
+        e.preventDefault();
+        closeLightbox();
+        return;
+    }
+
     /* In the grid the arrows walk the selection in the direction they point: left and right to the previous or
        next card in the list's order, up and down to the card drawn above or below this one. Only with a selection;
        without one they fall through to the scrolling below, as the list's do. */
-    if (viewMode === 'grid' && gridSelectedId && !lightboxOpen
+    if (viewMode === 'grid' && gridSelectedId
         && (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
         const ae = document.activeElement;
         const tag = ae ? ae.tagName : '';
@@ -4696,7 +5165,6 @@ window.addEventListener('keydown', (e) => {
        nothing is. Left and right go with down and up: the list is one column, so there is no second direction for
        them to mean, and a reader who reaches for them should not find nothing there. */
     if (viewMode === 'list' && (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-        if (lightboxOpen) { e.preventDefault(); closeLightbox(); return; }
         if (!listView) return;
 
         // If nothing is selected, don't hijack arrows for selection: scroll instead. Sideways there is nothing to
@@ -4722,7 +5190,7 @@ window.addEventListener('keydown', (e) => {
     // In list or grid mode, keep native scrolling / caret movement.
     if (_isPanelView()) return;
 
-    // Close lightbox on arrow keys in any view
+    // The zoom keys close an open image too (the arrows have, above)
     if (lightboxOpen) { e.preventDefault(); closeLightbox(); return; }
 
     _netMarkInteraction(260);
@@ -4762,24 +5230,24 @@ window.addEventListener('contextmenu', () => {
 
 
 /* ══ PANEL SCROLL ANCHOR ═══════════════════════════════════════════════════
-   Hold the list or the grid still while something reflows it.
+   Hold the list or the grid still while a window resize reflows it: the column narrows or widens, rows re-wrap, the
+   grid re-columns and the type changes size with the window, so the content above the reader grows or shrinks and
+   carries whatever they were reading off the screen.
 
-   Both views reflow when the info panel slides in or out: it takes a strip off
-   the left, so the column narrows, rows re-wrap and the grid re-columns, and
-   again on a window resize. Either way the content above the reader grows or
-   shrinks and carries whatever they were reading off the screen.
+   The anchor is the open item while any of it is on screen, since that is what the reader is reading, and otherwise
+   the item at the centre of the viewport, which is what makes this work when nothing is selected and when the
+   selection is nowhere near the screen. elementFromPoint finds that one in one call instead of measuring every row.
 
-   Anchoring on the item at the CENTRE of the viewport rather than on the
-   selection, which is what makes this work when nothing is selected and when the
-   selection is nowhere near the screen. elementFromPoint finds it in one call
-   instead of measuring every row, and the item under the middle of the window is
-   by definition the one the reader is looking at.
+   The anchor is taken when the panel comes to rest, not when the resize arrives: by the time its event fires the page
+   has already been laid out at the new size, so a measurement then is of the place the reader has already been
+   carried to, and holding it held them there (an open row went from the top of a 1180px window to 1100px above a
+   1000px one). Each scroll and each transition of a row or a card ends in a fresh one, a frame later.
 
-   Held for the length of the move rather than corrected once at the end: the
-   panel animates on --infoTrans and the reflow arrives progressively with it, so
-   a single correction afterwards would let everything drift and then snap back. */
+   Held for a while rather than corrected once: a window dragged to a new size reports it over several resizes, and
+   the grid lays itself out again a frame after each. */
 
 let _panelAnchorHold = null;
+let _panelAnchorRest = null;   // the anchor as the reader left it (see above)
 
 function _panelScroller() {
     if (viewMode === 'grid') return gridView;
@@ -4787,9 +5255,16 @@ function _panelScroller() {
     return null;
 }
 
-/** The item under the middle of the window, and how far down the window it sits. */
+/** The open item if any of it is on screen, else the item under the middle of the window, and how far down the
+ *  window it sits. */
 function _capturePanelAnchor() {
     if (!_panelScroller()) return null;
+    const selId = viewMode === 'list' ? listSelectedId : gridSelectedId;
+    const sel = !selId ? null : (viewMode === 'list' ? _getListItemEl(selId) : (_gridCardById && _gridCardById[selId]));
+    if (sel && sel.isConnected) {
+        const r = sel.getBoundingClientRect();
+        if (r.bottom > 0 && r.top < window.innerHeight) return { node: sel, top: r.top };
+    }
     const x = Math.round(window.innerWidth / 2);
     const y = Math.round(window.innerHeight / 2);
     const hit = document.elementFromPoint(x, y);
@@ -4801,36 +5276,108 @@ function _capturePanelAnchor() {
 }
 
 /** Scroll the panel so the anchored item is back where it was captured. */
+/** Scroll the panel so the anchored item is back where it was captured. True if it had moved. */
 function _restorePanelAnchor(a) {
-    if (!a || !a.node || !a.node.isConnected) return;
+    if (!a || !a.node || !a.node.isConnected) return false;
     const sc = _panelScroller();
-    if (!sc) return;
+    if (!sc) return false;
     const delta = a.node.getBoundingClientRect().top - a.top;
     // Sub-pixel drift is not worth a write, and writing every frame would fight momentum.
-    if (Math.abs(delta) < 0.5) return;
+    if (Math.abs(delta) < 0.5) return false;
     sc.scrollTop = Math.max(0, sc.scrollTop + delta);
+    return true;
 }
 
-/** Capture now, then hold that item in place for durMs. Call BEFORE the change that reflows. */
+/** Hold the anchor taken at rest in place, or one taken now when there is none for this panel: for at least durMs, and
+ *  on for as long as the panel is still moving under it (the list sizes its thumbnails over several frames after a
+ *  resize), up to two seconds. */
 function _holdPanelAnchor(durMs) {
-    const a = _capturePanelAnchor();
+    const sc = _panelScroller();
+    const rest = _panelAnchorRest;
+    // A copy, so that each hold is its own: a window dragged to size starts one per resize, and an earlier one ending
+    // must not end the hold that superseded it.
+    const a = (rest && sc && rest.node.isConnected && sc.contains(rest.node)) ? { node: rest.node, top: rest.top } : _capturePanelAnchor();
     if (!a) return;
     _panelAnchorHold = a;
-    const end = performance.now() + Math.max(0, durMs || 0);
+    const t0 = performance.now();
+    let end = t0 + Math.max(0, durMs || 0);
     const tick = () => {
         // Superseded by a later hold, or the reader has scrolled away from it.
         if (_panelAnchorHold !== a) return;
-        _restorePanelAnchor(a);
-        if (performance.now() < end) { requestAnimationFrame(tick); return; }
+        // Nor does it hold the panel against a finger already on the page when it began: a touch ends a hold only as
+        // it starts (below), and for as long as this one ran every drag was written back to where the hold had it.
+        if (_readerTouchDown) { _panelAnchorHold = null; return; }
+        const now = performance.now();
+        if (_restorePanelAnchor(a)) end = Math.max(end, now + 150);
+        if (now < Math.min(end, t0 + 2000)) { requestAnimationFrame(tick); return; }
         _panelAnchorHold = null;
+        // The tag pane counts what is on screen in the list and the grid, and what it counted while the panel was still settling is out of date now.
+        _scheduleTagCloudUpdate(true);
     };
     requestAnimationFrame(tick);
 }
 
-/* A scroll the reader starts themselves ends the hold: without this, dragging during the
-   panel's travel would be undone on the next frame. The panel's own reflow does not scroll,
-   so it never trips this. */
+/** Take the anchor again a frame after the panel has moved, unless a hold is what moved it. */
+function _notePanelRest() {
+    if (_panelAnchorHold || !_panelScroller()) return;
+    _onFrame('panel.rest', () => { if (!_panelAnchorHold) _panelAnchorRest = _capturePanelAnchor(); });
+}
+window.addEventListener('scroll', _notePanelRest, { passive: true });
+document.addEventListener('transitionend', (e) => {
+    if (e.target && e.target.closest && e.target.closest('#list-view, #grid-view')) _notePanelRest();
+}, { passive: true, capture: true });
+
+/* A scroll the reader starts themselves ends the hold: without this, dragging during a
+   resize would be undone on the next frame. The reflow itself does not scroll, so it
+   never trips this. */
 ['wheel', 'touchstart', 'keydown'].forEach((evt) => {
     // Capture phase, so this runs BEFORE the keydown handler: a key that opens or closes the info panel starts a new hold there, which must survive.
     window.addEventListener(evt, () => { _panelAnchorHold = null; }, { passive: true, capture: true });
 });
+
+/* ── Mode switch ─────────────────────────────────────────────────────────────
+   _switchMode (main.js) rebuilds the views when the mode changes, and starts them from the state a fresh page has.
+   Each file puts back its own part of that state, next to where the state lives: this is core's. What the views
+   are showing goes back to the plain map, what was in flight is dropped, and caches of measurements are emptied.
+   The collection and what was derived from it at load are kept. */
+function _coreResetForModeSwitch() {
+    viewMode = 'map';
+    selectedMonadId = null;
+    _selectedMonadItem = null;
+    _monadLinkedSet = new Set();
+    activeTag = '';
+    searchQuery = '';
+    searchScores = {};
+    _searchBreathingKey = '';
+    _suppressSearchFitOnce = false;
+    _tagPeekIds = null;
+    _tagCloudPassOwnedByStage = false;
+    _deferredTagHideToken++;
+    _historyReserved = false;
+    _stubLastBelow = null;
+    _stubReconcilePending = false;
+    _transitionEndsAt = 0;
+    _imageHashBase = null;
+    _imageHashPushed = false;
+    _shownBase = null;
+    _lbFromAddress = false;
+    _hashBridgeInner = false;
+    _stubHoveredArticle = null;
+    _modeBridgeInFlight = false;
+    _stubBridgeActive = false;
+    _stubBridgeResolveTargets = null;
+    _stubSwitchPendingMid = null;
+    _stubThumbSizingDeferred = false;
+    _panelAnchorHold = null;
+    _panelAnchorRest = null;
+    _imgSweepDeferrals = 0;
+    if (_keyIntervalId !== null) { clearInterval(_keyIntervalId); _keyIntervalId = null; }
+    if (_overscrollRAF) { cancelAnimationFrame(_overscrollRAF); _overscrollRAF = 0; }
+    _overscrollY = 0;
+    __imgPreload.clear();
+    _labelStackFadeIn.length = 0;
+    _detailBuiltIds.length = 0;
+    activeKeys.clear();
+    _rootRemPxVal = 0;
+    _rootFontLastW = -1;
+}

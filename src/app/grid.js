@@ -1,17 +1,16 @@
 /* ══ GRID VIEW ══════════════════════════════════════════════════════════════
    A masonry of the collection: each card is the item's image with its short title underneath, in the list's chronological order and under the same tag and search filters (_listItemPassesFilters).
    Like the list, the DOM is built once and kept; a filter change toggles .grid-out and re-runs the layout. The map stays underneath in its plain state (switchToGridView leaves a monad or search first), which is also why leaving the grid is only a class removal before the target view's own switch runs.
-   Images: every card starts on the small image inlined in items.json; the cards in the viewport, once scrolling pauses, swap in the image file, and cards far outside it go back to the small one (_gridRefreshImages).
+   Images: non-placeholder cards begin with their small data URL and swap to the full file near the viewport; distant cards return to the data URL. IntersectionObserver follows the real document viewport, and natural dimensions are corrected when a full image loads.
    Selection: a card expands below its title with the detail (subtitle, authors, source, description, tags, links, linked items) at the column's width, so the image keeps its size. Columns are assigned from the collapsed heights and kept, so an expansion only pushes down the cards below it in its own column. */
 
 const gridView = document.getElementById('grid-view');
 const _gridInner = gridView ? gridView.querySelector('.grid-inner') : null;
-const GRID_FADE_MS = 375;            // keep in sync with the #grid-view opacity transition
-const GRID_COL_BREAKS = [1000, 1750, 2500];   // desktop: window widths (px) from which a 3rd, 4th and 5th column are added to the base 2 (see _gridLayout)
+const GRID_FADE_MS = MID_MS;            // keep in sync with the #grid-view opacity transition
+const GRID_COL_BREAKS = [1200, 2100, 3000];   // desktop: window widths (px) from which a 3rd, 4th and 5th column are added to the base 2 (see _gridLayout)
 const GRID_MAX_TALL = 1;             // tallest image, as height over card width (a square, as a selected list image fits one); taller ones narrow instead
-const GRID_FILL_RATIO = 4 / 3;       // at rest every image has the same area, the one at which this ratio exactly fills the column (see _gridCardHtml)
-const GRID_SEL_AREA = 0.5;           // selected, every image has this share of the card width squared (a 2:1 image fills the card; a square one is 71% of it)
-const GRID_IMG_IDLE_MS = 140;        // scroll pause before the viewport's cards load their image files
+const GRID_FILL_RATIO = 3;           // at rest every image has the same area, the one at which this ratio exactly fills the column; only the few wider images lose some (see _gridCardHtml)
+const GRID_SEL_AREA = 1 / 3;         // selected, every image has this share of the card width squared (a 3:1 image fills the card; a square one is 58% of it)
 let _gridBuilt = false;
 let _gridCardById = null;            // id -> card element
 let _gridCols = 0;
@@ -22,18 +21,21 @@ let _gridAssign = [];                // visible cards in order: { el, id, col }
 let _gridPlaced = [];                // visible cards in order: { id, el, y, h }
 let _gridLayoutPending = false;
 let gridSelectedId = null;
+const _gridImageSourceState = new WeakMap(); // img -> { smallSrc, fullSrc, highRes, failed }
+let _gridImageObserver = null;
+const GRID_IMAGE_ROOT_MARGIN = '1000px 0px'; // preload about a screen ahead; release full images once this band is left
 
 /** The grid's hash. After the colon: nothing for the plain grid, `q:<query>` for a search, otherwise an item id (a selection) or a tag. */
 function _gridCardHtml(it) {
     const m = imageMeta[it.id];
-    // The ratio at full precision, from the file's size in items.json (the small tier's sw/sh are rounded to whole pixels at 128); the loaded file's own ratio replaces it (_gridLoadLarge).
+    // Use the item's stored ratio to reserve space before the full image loads; the image's natural ratio corrects it on load.
     const sw = (m && m.nw) || 4;
     const sh = (m && m.nh) || 3;
     const ph = !!it._isPlaceholderImg;
     // Stub colour under the bitmap, as for the articles and list thumbnails; placeholders take their grey from CSS.
     const bg = ph ? '' : `;background-color:${_stubFillForId(it.id)}`;
     // Widths as fractions of the card, so they hold at any column width. Both states give every image the same area,
-    // as the map and list size theirs; wider images are capped to the card's width and lose some.
+    // as the map and list size theirs, even if that draws a small file above its own pixels; images wider than 3:1 are capped to the card's width and lose some.
     const ar = sw / sh;
     const tallCap = ar * GRID_MAX_TALL;
     const fRest = ph ? 1 : Math.min(1, Math.sqrt(ar / GRID_FILL_RATIO), tallCap);
@@ -41,9 +43,6 @@ function _gridCardHtml(it) {
     // Phones fill the selected card's width instead (the list's selected image does, from the left button's edge to the right one's), still no taller than it is wide.
     const fFill = ph ? 1 : Math.min(1, tallCap);
     const widths = ph ? '' : `;--gridImgRest:${(fRest * 100).toFixed(2)}%;--gridImgSel:${(fSel * 100).toFixed(2)}%;--gridImgFill:${(fFill * 100).toFixed(2)}%`;
-    // Never wider than the file's own pixels, which items.json carries.
-    const natW = (!ph && m) ? m.lw : 0;
-    const cap = natW ? `;max-width:${natW}px` : '';
     // As a list row rests: title, subtitle and the author line, with the source as an overlay below them that hover reveals (and a selection sets in flow).
     // As in the list and the monad: the subtitle is the second half of one link.
     const sub = it.subtitle
@@ -55,9 +54,11 @@ function _gridCardHtml(it) {
     const source = _sourceLine(it);
     const sourceLine = source ? `<div class="grid-source">${_esc(source)}</div>` : '';
     // A div, not a link: the expanded detail holds links of its own, and anchors cannot nest.
+    const imgSrc = _smallSrcFor(it.id);
+    const fullSrc = ph ? '' : ` data-grid-full-src="${_esc(_imgUrl(it.id))}"`;
     return `<div class="grid-card${ph ? ' placeholder-img' : ''}" data-id="${_esc(it.id)}" tabindex="0">`
-        + `<img class="grid-thumb" src="${_smallSrcFor(it.id)}" data-id="${_esc(it.id)}" width="${sw}" height="${sh}" style="aspect-ratio:${sw} / ${sh}${bg}${widths}${cap}" alt="" decoding="async" draggable="false">`
-        + `<div class="grid-text"><div class="grid-title">${it.url ? `<a class="title-link" href="${_esc(it.url)}" target="_blank" rel="noopener noreferrer">${_esc(it.shorttitle || it.title || '')}</a>` : _esc(it.shorttitle || it.title || '')}</div>${sub}<div class="grid-meta">${authors}${sourceLine}</div></div>`
+        + `<img class="grid-thumb" src="${_esc(imgSrc)}"${fullSrc}${ph ? '' : ' loading="lazy"'} data-id="${_esc(it.id)}" width="${sw}" height="${sh}" style="aspect-ratio:${sw} / ${sh}${bg}${widths}" alt="" decoding="async" draggable="false">`
+        + `<div class="grid-text"><div class="grid-title">${it.url ? `<a class="title-link" href="${_esc(it.url)}" target="_blank" rel="noopener noreferrer"><span class="title-text">${_esc(it.shorttitle || it.title || '')}</span></a>` : `<span class="title-text">${_esc(it.shorttitle || it.title || '')}</span>`}</div>${sub}<div class="grid-meta">${authors}${sourceLine}</div></div>`
         + `</div>`;
 }
 
@@ -68,11 +69,20 @@ function _gridExtraHtml(it) {
         ? `<div class="list-text">${_paragraphsHtml(it.textLines)}</div>` : '';
     const tags = (!_tagSidebarEnabled() && it.tags && it.tags.length)
         ? `<div class="list-tags">${it.tags.map(t => `<a data-tag="${_esc(t)}" href="${_esc(_formatAddress({ view: 'grid', t }))}">${_esc(t)}</a>`).join('')}</div>` : '';
+    /* Curated links under a dash, then the nearest neighbours under a bullet in prepare.js's order: the same set,
+       and the same order, as the ring the map would show for this item. */
     const linked = [...new Set(it.links || [])]
         .map(x => (x || '').toString().trim())
         .filter(id => id && id !== it.id && byId[id]);
-    const seeAlso = linked.length
-        ? `<div class="grid-seealso">${linked.map(id => `<a href="${_esc(_formatAddress({ view: 'grid', i: id }))}" data-id="${_esc(id)}">${_esc(byId[id].shorttitle || id)}</a>`).join('')}</div>` : '';
+    const _taken = new Set(linked);
+    const similar = (it.similar || [])
+        .map(e => (e && e.id) ? String(e.id) : '')
+        .filter(id => id && id !== it.id && byId[id] && !_taken.has(id));
+    // The whole title here, subtitle and all — see the note on the list's own builder.
+    const _seeOne = (id, isSimilar) =>
+        `<a${isSimilar ? ' class="grid-seealso-similar"' : ''} href="${_esc(_formatAddress({ view: 'grid', i: id }))}" data-id="${_esc(id)}"><span class="title-text">${_esc(byId[id].title || byId[id].shorttitle || id)}</span></a>`;
+    const seeAlso = (linked.length || similar.length)
+        ? `<div class="grid-seealso">${linked.map(id => _seeOne(id, false)).join('')}${similar.map(id => _seeOne(id, true)).join('')}</div>` : '';
     return text + tags + seeAlso;
 }
 
@@ -82,14 +92,104 @@ function _gridBuild() {
     _gridCardById = Object.create(null);
     const els = _gridInner.children;
     for (let i = 0; i < els.length; i++) _gridCardById[els[i].getAttribute('data-id')] = els[i];
+    // Start with the small data URL. The full file URL stays separate until the card approaches the viewport.
+    const imgs = _gridInner.querySelectorAll('img.grid-thumb');
+    for (let i = 0; i < imgs.length; i++) {
+        const img = imgs[i];
+        const card = img.closest('.grid-card');
+        if (!card || card.classList.contains('placeholder-img')) continue;
+        _gridImageSourceState.set(img, {
+            smallSrc: img.getAttribute('src') || '',
+            fullSrc: img.getAttribute('data-grid-full-src') || '',
+            highRes: false,
+            failed: false
+        });
+        img.addEventListener('load', () => {
+            const state = _gridImageSourceState.get(img);
+            // Ignore the tiny data-URL load; only the actual file has useful intrinsic dimensions.
+            if (state && state.highRes) _gridImageLoaded(img);
+        });
+        img.addEventListener('error', () => {
+            const state = _gridImageSourceState.get(img);
+            if (!state || !state.highRes) return;
+            // Keep a broken full-file URL from being retried on every later intersection.
+            state.highRes = false;
+            state.failed = true;
+            img.loading = 'lazy';
+            if (state.smallSrc) img.src = state.smallSrc;
+        });
+    }
     _gridBuilt = true;
+}
+
+/** Swap one grid image to its full file. The observer controls this for ordinary cards; selection can also request it directly. */
+function _gridLoadFullImage(img) {
+    const state = img && _gridImageSourceState.get(img);
+    if (!state || !state.fullSrc || state.highRes || state.failed) return;
+    state.highRes = true;
+    img.loading = 'eager';
+    img.src = state.fullSrc;
+}
+
+/** Release an off-screen full image back to its embedded preview, without changing the corrected aspect ratio. */
+function _gridUseSmallImage(img) {
+    const state = img && _gridImageSourceState.get(img);
+    if (!state || !state.highRes) return;
+    state.highRes = false;
+    img.loading = 'lazy';
+    if (state.smallSrc) img.src = state.smallSrc;
+}
+
+/** Observe the browser viewport directly; unlike gridView.scrollTop, this also works while document scrolling is proxied. */
+function _gridStartImageObserver() {
+    if (!_gridInner) return;
+    const imgs = _gridInner.querySelectorAll('img.grid-thumb');
+    if (typeof IntersectionObserver !== 'function') {
+        // Older-browser fallback: native loading="lazy" still defers the actual file requests.
+        for (let i = 0; i < imgs.length; i++) _gridLoadFullImage(imgs[i]);
+        return;
+    }
+    if (!_gridImageObserver) {
+        _gridImageObserver = new IntersectionObserver((entries) => {
+            const active = document.body.classList.contains('grid-view');
+            for (const entry of entries) {
+                const img = entry.target;
+                if (!active) {
+                    _gridUseSmallImage(img);
+                    continue;
+                }
+                const id = img.getAttribute('data-id');
+                if (entry.isIntersecting || id === gridSelectedId) {
+                    _gridLoadFullImage(img);
+                } else {
+                    _gridUseSmallImage(img);
+                }
+            }
+        }, { root: null, rootMargin: GRID_IMAGE_ROOT_MARGIN, threshold: 0 });
+    }
+    for (let i = 0; i < imgs.length; i++) {
+        if (!_gridImageSourceState.has(imgs[i])) continue;
+        _gridImageObserver.unobserve(imgs[i]);
+        _gridImageObserver.observe(imgs[i]);
+    }
+}
+
+/** Stop observing on exit and release all full images so other views do not retain the grid's decoded bitmaps. */
+function _gridStopImageObserver() {
+    if (_gridImageObserver) {
+        _gridImageObserver.disconnect();
+        _gridImageObserver = null;
+    }
+    if (!_gridInner) return;
+    const imgs = _gridInner.querySelectorAll('img.grid-thumb');
+    for (let i = 0; i < imgs.length; i++) _gridUseSmallImage(imgs[i]);
 }
 
 /** The grid's durations, from the list and map variables its CSS uses: move is a selection's (and a staying card's) travel, fold a leaving card's slide, and an arriving card lands when the moves do. */
 function _gridDur() {
-    const move = _cssMs('--listTrans', UI_TRANS_MS);
-    const fold = _cssMs('--listFoldTrans', 460);
-    return { move, fold, enterEnd: Math.max(move, _cssMs('--uiTrans', UI_TRANS_MS)) };
+    const move = _cssMs('--slowTrans', SLOW_MS);
+    const fold = _cssMs('--midTrans', 400);
+    return { move, fold, enterEnd: Math.max(move, _cssMs('--slowTrans', SLOW_MS)) };
 }
 
 /** Apply the current filters to the grid and lay it out. A selection the filters hide is dropped. animate
@@ -100,7 +200,7 @@ function renderGrid(animate, resized) {
     if (!_gridBuilt) { _gridBuild(); animate = false; }
     if (animate) {
         const reduced = _prefersReducedMotion();
-        animate = (viewMode === 'grid') && !reduced && !isMobile;
+        animate = (viewMode === 'grid') && !reduced && !_still();
     }
     const byId = _getTagItemById();
     const els = _gridInner.children;
@@ -153,6 +253,21 @@ function renderGrid(animate, resized) {
     _scheduleTagCloudUpdate(true);
 }
 
+/** Phones: two columns upright, three on their side. Elsewhere 2 plus one for every GRID_COL_BREAKS width the window reaches: 2 below 1200px, 3 from 1200, 4 from 2100, 5 from 3000 (the most); wider windows widen the columns instead. */
+function _gridColCount() {
+    if (isMobile) return (window.innerWidth > window.innerHeight) ? 3 : 2;
+    return 2 + GRID_COL_BREAKS.filter(w => window.innerWidth >= w).length;
+}
+
+/** The area (px²) of every resting grid image at the current window size (see _gridCardHtml). Hidden, the grid keeps its box, so this holds in the other views too: the list sizes its resting images from it (_listThumbArea). */
+function _gridRestArea() {
+    const W = _gridInner ? _gridInner.clientWidth : 0;
+    const gap = _cssLengthPx(gridView, '--gridColGap') || 16;
+    const cols = _gridColCount();
+    const colW = Math.max(0, (W - gap * (cols - 1)) / cols);
+    return colW * colW / GRID_FILL_RATIO;
+}
+
 /** A card's height at rest: a card still folding its detail away is measured without it, so the cards below are
  *  placed where the fold ends and ease there on the same clock. */
 function _gridRestHeight(el) {
@@ -171,12 +286,7 @@ function _gridLayout(animate, resized) {
     if (!W) return;
     _gridGap = _cssLengthPx(gridView, '--gridColGap') || 16;
     _gridRowGap = _cssLengthPx(gridView, '--gridRowGap') || 24;
-    // Phones: two columns upright, three on their side. Elsewhere 2 plus one for every GRID_COL_BREAKS width the window reaches: 2 below 1000px, 3 from 1000, 4 from 1750, 5 from 2500 (the most); wider windows widen the columns instead.
-    if (isMobile) {
-        _gridCols = (window.innerWidth > window.innerHeight) ? 3 : 2;
-    } else {
-        _gridCols = 2 + GRID_COL_BREAKS.filter(w => window.innerWidth >= w).length;
-    }
+    _gridCols = _gridColCount();
     _gridColW = (W - _gridGap * (_gridCols - 1)) / _gridCols;
     _gridInner.style.setProperty('--gridColW', _gridColW + 'px');
     _gridInner.style.setProperty('--gridSpanW', (2 * _gridColW + _gridGap) + 'px');
@@ -204,7 +314,6 @@ function _gridLayout(animate, resized) {
     }
     _gridAssign = assign;
     _gridPosition(!!animate, resized);
-    _gridRefreshImages(true);
 }
 
 /** The column pair a selected card spans: its own column and the neighbour whose stack ends higher, so it drops as little as possible (right on a tie). */
@@ -222,12 +331,14 @@ function _gridSpanStart(col, colH) {
 }
 
 /** Stack each column's cards at their current heights, keeping the column assignment. */
-function _gridPosition(animate, resized) {
+function _gridPosition(animate, resized, scoped = false) {
     if (!_gridInner) return;
     _gridStopMoving();
     const n = _gridAssign.length;
     const hs = new Array(n);
     for (let i = 0; i < n; i++) hs[i] = _gridRestHeight(_gridAssign[i].el);
+    // A selection (scoped) marks only the cards that move within reach of the view, see _gridMoveScope.
+    const scope = (animate && scoped) ? _gridMoveScope(resized) : null;
     if (animate) {
         if (resized) {
             for (let i = 0; i < resized.length; i++) {
@@ -241,8 +352,12 @@ function _gridPosition(animate, resized) {
             }
             void _gridInner.offsetWidth;
         }
-        _gridInner.classList.add('grid-moving');
-        _after('grid.moving', () => _gridInner.classList.remove('grid-moving'), _gridDur().move + 40);
+        if (scope) {
+            _after('grid.moving', _gridStopMoving, _gridDur().move + 40);
+        } else {
+            _gridInner.classList.add('grid-moving');
+            _after('grid.moving', () => _gridInner.classList.remove('grid-moving'), _gridDur().move + 40);
+        }
     }
     const colH = new Array(_gridCols).fill(0);
     const placed = new Array(n);
@@ -259,7 +374,12 @@ function _gridPosition(animate, resized) {
             colH[c] = y + hs[i] + _gridRowGap;
         }
         const x = c * (_gridColW + _gridGap);
-        a.el.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`;
+        const tf = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px)`;
+        if (scope && (scope.always.has(a.el) || (a.el.style.transform !== tf && scope.near(a.id, y, hs[i])))) {
+            a.el.classList.add('grid-move');
+            _gridMoveEls.push(a.el);
+        }
+        a.el.style.transform = tf;
         placed[i] = { id: a.id, el: a.el, y, h: hs[i], col: c, span: a.el.classList.contains('selected') ? 2 : 1 };
     }
     if (animate && resized) {
@@ -312,108 +432,97 @@ function _gridVisibleIds() {
     return _gridCardsNear(0).map(p => p.id);
 }
 
-/** Swap the image file in for one card: preloaded and decoded off-screen first, so the small image stays up until the sharp one can replace it in a single frame. Dropped if the card has left the viewport's neighbourhood by then. */
-function _gridLoadLarge(el) {
-    if (el._gridLarge || el._gridLoading || el.classList.contains('placeholder-img')) return;
-    const img = el.querySelector('img.grid-thumb');
-    const id = el.getAttribute('data-id');
-    if (!img || !id) return;
-    el._gridLoading = true;
-    const pre = new Image();
-    pre.decoding = 'async';
-    pre.src = _imgUrl(id);
-    const ready = pre.decode ? pre.decode() : new Promise((res, rej) => { pre.onload = res; pre.onerror = rej; });
-    ready.then(() => {
-        el._gridLoading = false;
-        // Never wider than the loaded file's own pixels: a file narrower than the space keeps its native width rather
-        // than being stretched. Mostly a selected card's concern, since a column is rarely wider than a file.
-        const _applyNatural = () => {
-            const nat = pre.naturalWidth || 0;
-            const natH = pre.naturalHeight || 0;
-            if (nat > 0 && natH > 0) {
-                const shown = img.getBoundingClientRect();
-                img.style.maxWidth = nat + 'px';
-                // The file's own proportions, in case items.json's differ: an img held to a stated aspect-ratio stretches a bitmap of another. Restack if either correction changes the height on screen.
-                img.style.aspectRatio = nat + ' / ' + natH;
-                const w = Math.min(shown.width, nat);
-                if (Math.abs(w * natH / nat - shown.height) > 0.5) _scheduleGridPosition();
-            }
-            if (!el._gridWanted) return;
-            img.src = pre.src;
-            el._gridLarge = true;
-        };
-        // Not while anything is moving. Selecting a card runs this pass for the card that is at that moment growing: the
-        // rect read returns an interpolated width, the maxWidth and aspect-ratio writes resize the image under the
-        // running transition, and the restack that follows calls _gridStopMoving, which cancels the move mid-flight and
-        // leaves everything to snap from wherever it had got to.
-        if (_gridBusy()) {
-            clearTimeout(el._gridNatTimer);
-            el._gridNatTimer = setTimeout(() => {
-                el._gridNatTimer = null;
-                if (_gridBusy()) {
-                    el._gridNatTimer = setTimeout(() => { el._gridNatTimer = null; _applyNatural(); }, 200);
-                    return;
-                }
-                _applyNatural();
-            }, _gridDur().move + 60);
-        } else {
-            _applyNatural();
-        }
-    }, () => { el._gridLoading = false; });
-}
-
-/** Back to the inlined small image for a card far from the viewport, which frees the decoded file. */
-function _gridDropLarge(el) {
-    if (!el._gridLarge) return;
-    const img = el.querySelector('img.grid-thumb');
-    const id = el.getAttribute('data-id');
-    if (img && id) img.src = _smallSrcFor(id);
-    el._gridLarge = false;
-}
-
-/** The viewport's cards (and a selected card) get their image files; cards beyond a viewport's height either side go back to the small image. Runs when scrolling pauses and after every layout; idle=true waits for the pause. */
-/** True while something is animating the grid or the view it sits in: the rect bridge that carries a switch, a
- *  mode cross-fade, a map transition, or the grid's own selection move. Image work waits for all of them. */
+/** True while something is animating the grid or the view it sits in: the rect bridge that carries a switch,
+ *  a mode cross-fade, a map transition, or the grid's own selection move. */
 function _gridBusy() {
     return _stubBridgeActive || _modeBridgeInFlight || _viewTransitionActive()
-        || !!(_gridInner && _gridInner.classList.contains('grid-moving'));
+        || _gridIsMoving();
 }
 
-function _gridRefreshImages(idle) {
-    if (idle) {
-        _after('grid.images', () => _gridRefreshImages(false), GRID_IMG_IDLE_MS);
-        return;
-    }
-    if (viewMode !== 'grid' || !_gridBuilt) return;
+/** Correct a loaded image to its intrinsic dimensions. The markup's ratio reserves space before loading; this
+ *  replaces it with the file's actual ratio and restacks only if that changes the card's height. */
+function _gridImageLoaded(img) {
+    const el = img && img.closest('.grid-card');
+    if (!el || el.classList.contains('placeholder-img')) return;
+
+    const applyNatural = () => {
+        const nat = img.naturalWidth || 0;
+        const natH = img.naturalHeight || 0;
+        if (!nat || !natH) return;
+        const shown = img.getBoundingClientRect();
+        img.style.aspectRatio = nat + ' / ' + natH;
+        if (Math.abs(shown.width * natH / nat - shown.height) > 0.5) _scheduleGridPosition();
+    };
+
+    // Avoid changing image dimensions in the middle of a transition; retry until the view has settled.
     if (_gridBusy()) {
-        _after('grid.images', () => _gridRefreshImages(false), 120);
-        return;
+        clearTimeout(el._gridNatTimer);
+        const retry = () => {
+            el._gridNatTimer = null;
+            if (_gridBusy()) {
+                el._gridNatTimer = setTimeout(retry, 200);
+                return;
+            }
+            applyNatural();
+        };
+        el._gridNatTimer = setTimeout(retry, _gridDur().move + 60);
+    } else {
+        applyNatural();
     }
-    const inView = _gridCardsNear(0);
-    const keep = new Set(_gridCardsNear(1).map(p => p.el));
-    if (gridSelectedId && _gridCardById[gridSelectedId]) keep.add(_gridCardById[gridSelectedId]);
-    const els = _gridInner.children;
-    for (let i = 0; i < els.length; i++) {
-        const el = els[i];
-        el._gridWanted = keep.has(el);
-        if (!el._gridWanted) _gridDropLarge(el);
-    }
-    for (let i = 0; i < inView.length; i++) _gridLoadLarge(inView[i].el);
-    if (gridSelectedId && _gridCardById[gridSelectedId]) _gridLoadLarge(_gridCardById[gridSelectedId]);
 }
 
-/** Scroll the grid so a card sits in the middle of the viewport (or near the top, if taller); smooth eases there instead of jumping. */
-function _gridScrollToCard(id, smooth = false) {
+/** Where the grid has to stand for a card to be read: centred when it fits, top-aligned to the band when it does
+ *  not. Separated from the scroll itself so the hold below can ask the same question again later. */
+function _gridCardScrollTop(id) {
     const p = _gridPlaced.find(q => q.id === id);
-    if (!p || !gridView) return false;
+    if (!p || !gridView) return null;
     const y = _gridInner.offsetTop + p.y;
     const viewH = gridView.clientHeight;
     const band = isMobile ? _mobileSelectionTopPx() : viewH * 0.1;
     // A card too tall to centre is aligned to the band instead; on a phone an open card always is, which is what puts its image just under the corner buttons.
-    const top = Math.max(0, (p.h < viewH * 0.9) ? (y + p.h / 2 - viewH / 2) : (y - band));
+    return Math.max(0, (p.h < viewH * 0.9) ? (y + p.h / 2 - viewH / 2) : (y - band));
+}
+
+/** Scroll the grid so a card sits in the middle of the viewport (or near the top, if taller); smooth eases there instead of jumping. */
+function _gridScrollToCard(id, smooth = false) {
+    const top = _gridCardScrollTop(id);
+    if (top === null) return false;
     if (smooth) gridView.scrollTo({ top, behavior: SCROLL_BEHAVIOR });
     else gridView.scrollTop = top;
     return true;
+}
+
+/* A card opened from the ADDRESS is placed before the page has finished arriving: images above it are still
+   resolving into their boxes, the masonry is still growing underneath them, and the browser's own scroll
+   anchoring moves the view to compensate for all of it. The placement itself stays right — it is the scroll that
+   drifts out from under it. Measured on a long entry in an 820px window: the card ended 2,266px above the
+   viewport, which is the whole image and most of the title gone.
+   So the position is asserted again while that settles, and given up the moment the reader takes over: where they
+   are looking is then their business. A click needs none of this, because by then the page has arrived. */
+const GRID_HOLD_MS = 1400;
+function _gridHoldCardInView(id) {
+    _cancel('grid.holdCard');
+    if (!gridView || !id || isMobile) return;
+    const until = performance.now() + GRID_HOLD_MS;
+    const release = () => {
+        _cancel('grid.holdCard');
+        window.removeEventListener('wheel', release);
+        window.removeEventListener('pointerdown', release);
+        window.removeEventListener('keydown', release);
+    };
+    window.addEventListener('wheel', release, { passive: true });
+    window.addEventListener('pointerdown', release, { passive: true });
+    window.addEventListener('keydown', release);
+    const tick = () => {
+        if (viewMode !== 'grid' || gridSelectedId !== id) { release(); return; }
+        const want = _gridCardScrollTop(id);
+        if (want === null) { release(); return; }
+        // 2px, not 0: a sub-pixel layout leaves a residue that would have this writing every frame for nothing.
+        if (Math.abs(gridView.scrollTop - want) > 2) gridView.scrollTop = want;
+        if (performance.now() < until) _after('grid.holdCard', tick, 90);
+        else release();
+    };
+    _after('grid.holdCard', tick, 90);
 }
 
 /** After an expansion: bring the card's top into view if it sits above the viewport, or its bottom if the new detail runs below it (never so far that the top leaves). */
@@ -481,7 +590,7 @@ function _gridSetSelected(id) {
                 c.classList.remove('grid-closing');
                 c.style.removeProperty('--gridExtraH');
             }
-        }, _cssMs('--listTrans') + 60);
+        }, _cssMs('--slowTrans') + 60);
     }
     gridSelectedId = id || null;
     // Here rather than at the call sites: the × is a pure function of this id (and the tag and query), so it belongs where the id changes.
@@ -498,6 +607,8 @@ function _gridSetSelected(id) {
         el.appendChild(extra);
     }
     el.classList.add('selected');
+    // Selection should always have the real image, even if it was outside the observer's preload band a moment ago.
+    _gridLoadFullImage(el.querySelector('img.grid-thumb'));
     // A card reselected while still folding away has no business doing both.
     el.classList.remove('grid-closing');
 }
@@ -513,12 +624,11 @@ function _gridSelect(id, opts) {
     // The closing and the opening card change width (one column to two and back) and text size; note where they start so both ease with the move.
     const resized = animate ? _gridCaptureResized([gridSelectedId, next]) : [];
     _gridSetSelected(next);
-    _gridPosition(animate, resized);
+    _gridPosition(animate, resized, true);
     if (next) {
         if (opts.scroll === 'center') _gridScrollToCard(next);
         else if (opts.scroll !== false) _gridEnsureCardVisible(next);
     }
-    _gridRefreshImages(false);
     if (opts.updateHash !== false) _setHashForCurrentState(opts.push !== false);
     _updateDocTitle();
     _updateCancelButton();
@@ -549,18 +659,47 @@ function _gridCaptureResized(ids) {
 
 /** End any eased move in flight, so the heights read next are final ones. */
 function _gridStopMoving() {
-    if (!_gridInner || !_gridInner.classList.contains('grid-moving')) return;
+    if (!_gridInner || !_gridIsMoving()) return;
     _cancel('grid.moving');
     _gridInner.classList.remove('grid-moving');
+    for (let i = 0; i < _gridMoveEls.length; i++) _gridMoveEls[i].classList.remove('grid-move');
+    _gridMoveEls = [];
+}
+
+/** The cards a selection's move marks with .grid-move (and so eases), see the note on the .grid-move rules. */
+let _gridMoveEls = [];
+
+/** True while a filter's or a selection's move is easing the cards. */
+function _gridIsMoving() {
+    return !!(_gridInner && (_gridInner.classList.contains('grid-moving') || _gridMoveEls.length));
+}
+
+/** Which cards a selection's move eases: the ones changing size always, and any other whose old or new place is
+ *  within a screen of the view or of the selected card (where a centring scroll is about to go). The rest are
+ *  out of sight on both ends and simply take their new place, so their transitions and their restyle cost
+ *  nothing. Read before any position is written, from the previous placement. */
+function _gridMoveScope(resized) {
+    const always = new Set((resized || []).map(r => r.el));
+    const prevY = Object.create(null);
+    for (let i = 0; i < _gridPlaced.length; i++) prevY[_gridPlaced[i].id] = _gridPlaced[i].y;
+    const viewH = gridView ? gridView.clientHeight : 0;
+    const viewTop = gridView ? gridView.scrollTop - _gridInner.offsetTop : 0;
+    const bands = [[viewTop - viewH, viewTop + 2 * viewH]];
+    const sel = gridSelectedId ? _gridPlaced.find(p => p.id === gridSelectedId) : null;
+    if (sel) bands.push([sel.y - 1.5 * viewH, sel.y + sel.h + 1.5 * viewH]);
+    const hits = (y, h) => bands.some(([t, b]) => y + h >= t && y <= b);
+    return {
+        always,
+        near: (id, y, h) => !viewH || hits(y, h) || (id in prevY && hits(prevY[id], h)),
+    };
 }
 
 /** Enter the grid from any view. A monad centre or a list selection is carried: it becomes the grid's selection, centred. */
 function switchToGridView(updateHash = true, push = true, carry = true) {
     // See switchToListView.
-    if (_infoOverlayRef && _infoOverlayRef.classList.contains('visible')) hideInfo(false);
+    if (infoIsOpen()) closeInfo(false);
     if (viewMode === 'grid') return;
     if (lightboxOpen) closeLightbox(true);
-    if (infoOverlay.classList.contains('visible')) hideInfo(false);
     _cancel('monad.relatedReveal');
     document.body.classList.remove('monad-related-hidden');
 
@@ -571,11 +710,8 @@ function switchToGridView(updateHash = true, push = true, carry = true) {
         : null;
     const fromList = (viewMode === 'list');
 
-    // Leave the monad or search canvas state underneath, keeping the search input as it is. forPanel on a phone, as in switchToListView.
-    if (viewMode === 'monad' || viewMode === 'search') {
-        switchToMapView(false, true, false, isMobile);
-    }
-    _cancel('monad.staggerReveal', 'monad.staggerRevealFrame');
+    // Leave the monad or search canvas state underneath, as switchToListView does.
+    _stepThroughMap(carryId);
 
     // Same camera hygiene as switchToListView: no snapshot to come back to, and an unfiltered map resets.
     _savedMapCamera = null;
@@ -586,6 +722,7 @@ function switchToGridView(updateHash = true, push = true, carry = true) {
     }
 
     _setViewMode('grid');
+    _gridWake();
     document.body.classList.add('grid-view');
     // Synchronously, so the layout the render below measures is already the body-scroll one; the observer would only catch up a microtask later.
     if (gridView._applyBodyScroller) gridView._applyBodyScroller();
@@ -620,13 +757,13 @@ function switchToGridView(updateHash = true, push = true, carry = true) {
     } else {
         _gridScrollToTop();
     }
-    _gridRefreshImages(false);
 
     if (updateHash) _setHashForCurrentState(push);
     _updateDocTitle();
     _updateCancelButton();
     if (q.length > 0) searchBox.classList.add('open');
     purgeHighResImages();
+    _gridStartImageObserver();
     _stubMapBehindPanel();
     // After the bridge has landed: this call sits inside the switch, which the bridge runs at its midpoint, so recounting here put a measuring pass over every visible card into the travel leg.
     tagVis.updateAfterTransition();
@@ -635,8 +772,26 @@ function switchToGridView(updateHash = true, push = true, carry = true) {
 /** Leave the grid. Only the class goes: the caller is always one of the switchTo* functions, which then set their own state over the plain map underneath. */
 function _exitGridView() {
     _cancel('grid.leaveList', 'grid.images');
+    _gridStopImageObserver();
     document.body.classList.remove('grid-view');
+    // Once the fade-out has played, see .grid-dormant.
+    _after('grid.dormant', _gridGoDormant, GRID_FADE_MS + 60);
 }
+
+/* The grid is never torn down: its ~4,400 elements stay in the document under the map and the list, hidden only by
+   visibility, and so still styled and laid out. Anything that restyles the whole document paid for them on every
+   frame: the --zoom ease on <html> that reveals a map selection cost some 40ms a frame with the grid there and 7
+   without it, and the monad's class changes on <html> and <body> paid it too. .grid-dormant takes the grid's
+   contents out of rendering (content-visibility: hidden) between visits. It goes on only after the fade-out, and
+   comes off before the grid is shown again. */
+function _gridGoDormant() {
+    if (gridView && !document.body.classList.contains('grid-view')) gridView.classList.add('grid-dormant');
+}
+function _gridWake() {
+    _cancel('grid.dormant');
+    if (gridView) gridView.classList.remove('grid-dormant');
+}
+_gridGoDormant();
 
 /** Filter change while in the grid: any selection closes, the layout starts from the top, then the usual hash, title and cloud updates. */
 function _gridFilterChanged(push) {
@@ -742,8 +897,7 @@ if (_gridInner) {
                 _clearTagFilterState();
                 _gridSetSelected(to);
                 renderGrid(true, resized);
-                _gridRefreshImages(false);
-                _gridScrollToCard(to);
+                            _gridScrollToCard(to);
                 _setHashForCurrentState(true);
                 _updateDocTitle();
                 _updateCancelButton();
@@ -812,10 +966,9 @@ if (_gridInner) {
     });
     const _onGridScroll = () => {
         _scheduleTagCloudUpdate(false);
-        _gridRefreshImages(true);
     };
     gridView.addEventListener('scroll', _onGridScroll, { passive: true });
-    // While the grid is the active view the DOCUMENT scrolls, not #grid-view (see _installBodyScrollProxy), and scroll events don't bubble up to it from the document, so the listener above went silent and the higher image tiers stopped being requested on scroll.
+    // While the grid is active the DOCUMENT scrolls, not #grid-view (see _installBodyScrollProxy); this document listener keeps the tag cloud updated. Native image lazy loading follows the document viewport directly.
     document.addEventListener('scroll', () => {
         if (document.body.classList.contains('grid-view')) _onGridScroll();
     }, { passive: true });
@@ -829,8 +982,27 @@ if (_gridInner) {
             _scheduleGridLayout();
         }).observe(_gridInner);
     }
-    // The column count follows the window width; resize can cross a step even where the inner width happens to settle equal.
-    window.addEventListener('resize', _scheduleGridLayout);
+    // The column count follows the window width; resize can cross a step even where the inner width happens to settle equal. Not for the browser's bars sliding while the page scrolls: nothing in the layout follows the height, and a pass per step of the bars was a full re-layout under a moving scroll.
+    window.addEventListener('resize', () => { if (!_heightOnlyResizeOnTouch() && !_modeSwitchAhead()) _scheduleGridLayout(); });
     // Late web fonts re-wrap the titles.
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(_scheduleGridLayout).catch(() => {});
+}
+
+/* ── Mode switch ─────────────────────────────────────────────────────────────
+   The grid's part of starting the views afresh (see _coreResetForModeSwitch): the cards go, and the next renderGrid
+   builds and lays them out again. */
+function _gridResetForModeSwitch() {
+    _gridStopImageObserver();
+    if (_gridInner) {
+        _gridInner.innerHTML = '';
+        _gridInner.removeAttribute('style');
+    }
+    _gridBuilt = false;
+    _gridCardById = null;
+    _gridCols = _gridColW = _gridGap = _gridRowGap = 0;
+    _gridAssign = [];
+    _gridPlaced = [];
+    _gridLayoutPending = false;
+    _gridPositionPending = false;
+    gridSelectedId = null;
 }

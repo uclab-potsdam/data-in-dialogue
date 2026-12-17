@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Data in Dialogue: An Atlas of Critical Data Visualization</title>
+<meta name="description" content="This growing collection gathers projects and publications about data visualization for critique, deliberation, and empowerment.">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no">
+<meta name="color-scheme" content="light dark">
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+
+<link rel="icon" type="image/svg+xml" sizes="any" href="https://infovis.fh-potsdam.de/atlas/favicon.svg">
+<link rel="icon" type="image/png" sizes="512x512" href="https://infovis.fh-potsdam.de/atlas/favicon.png">
+
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://infovis.fh-potsdam.de/atlas/">
+<meta property="og:title" content="Data in Dialogue: An Atlas of Critical Data Visualization">
+<meta property="og:description" content="This growing collection gathers projects and publications about data visualization for critique, deliberation, and empowerment.">
+<meta property="og:image" content="https://infovis.fh-potsdam.de/atlas/src/img/banner.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:alt" content="Three speech bubbles on a grey background, holding a bar chart, a bubble map, and a node-link diagram.">
+<meta property="og:locale" content="en_US" />
+
+<link rel="me" href="https://datavis.social/@DataInDialogue">
+<link rel="alternate" type="application/rss+xml" title="Data in Dialogue" href="https://infovis.fh-potsdam.de/atlas/feed.xml">
+
+<!-- This is the development page: it loads the stylesheet and the scripts in src/app as separate files.
+     The page that is deployed, index.html, is built from this one by prepare.js, with the scripts
+     joined into src/app.js and every comment stripped, so the commented sources stay here and in the repository.
+     There the stylesheet and the bundle carry a content hash in their address; here a hard
+     reload (or the devtools' "Disable cache") fetches the separate files again. The two data files (items.json,
+     info.md) are fetched with `cache: no-cache`, which revalidates against the server's ETag on each load and
+     costs nothing when they are unchanged. See the fetches just below. -->
+<script>
+// The data files are asked for here, first thing, so they download alongside the stylesheet and the scripts
+// rather than after them: the scripts are most of a second on a good connection, and items.json is the larger wait.
+// items.bin holds the thumbnails, which nothing waits for: each one is its average colour until they come
+// (see the SMALL TIER section in core.js). main.js and components.js pick these requests up. The empty catch only
+// keeps a failed request from being reported as unhandled before they get to it; they still see the failure.
+window._itemsRequest = fetch('items.json', { cache: 'no-cache' });
+window._smallRequest = fetch('items.bin', { cache: 'no-cache' });
+window._infoRequest = fetch('info.md', { cache: 'no-cache' });
+window._itemsRequest.catch(() => {});
+window._smallRequest.catch(() => {});
+window._infoRequest.catch(() => {});
+</script>
+<link rel="stylesheet" href="src/style.css">
+</head>
+<!-- `booting` until the collection is in and the first view is up (main.js): the page shows straight away, its
+     controls visible but resting, and the view fills in when the data arrives. -->
+<body class="booting">
+
+<!-- The page's own ground over the views while they are first laid out, under the controls (see #boot-cover). -->
+<div id="boot-cover" aria-hidden="true"></div>
+
+<div id="info-btn" class="ui-btn" aria-label="About this webpage" data-tip="About this webpage (I)">
+    <svg class="info-glyph" viewBox="0.4 0 24 24">
+        <line style="stroke-linecap:butt;stroke-linejoin:miter" x1="12" y1="11" x2="12" y2="24" stroke-width="3"/>
+        <!-- The dot: a line of no length with round ends, so it is solid and takes the stroke colour in every state. -->
+        <line style="stroke-linecap:round" x1="12" y1="4" x2="12" y2="4.01" stroke-width="5"/>
+    </svg>
+    <svg class="info-x" viewBox="0 0 24 24">
+        <line style="stroke-linecap:butt;stroke-linejoin:miter" x1="5" y1="5" x2="19" y2="19"/>
+        <line style="stroke-linecap:butt;stroke-linejoin:miter" x1="19" y1="5" x2="5" y2="19"/>
+    </svg>
+</div>
+
+<!-- The trail: the items selected and glimpsed so far, in a view of their own (src/app/trail.js). It shows once
+     there is something to look back on. The glyph: three items in a row, and the path from one to the next. -->
+<div id="trail-btn" class="ui-btn" aria-label="Trail of items" data-tip="Trail of items (T)">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3.5 14.35 C4.6 19.55 10.9 19.55 12 14.35 M12 9.65 C13.1 4.45 19.4 4.45 20.5 9.65"/>
+        <rect x="1.15" y="9.65" width="4.7" height="4.7"/>
+        <rect x="9.65" y="9.65" width="4.7" height="4.7"/>
+        <rect x="18.15" y="9.65" width="4.7" height="4.7"/>
+    </svg>
+    <!-- Shown in its place for the few seconds after the trail was emptied, while the button gives it back: an arrow
+         that turns round. -->
+    <svg viewBox="0 0 24 24" class="trail-restore" aria-hidden="true">
+        <path style="stroke-width:2.5" d="M5 9h9a5 5 0 0 1 0 10h-5 M9 5l-4 4 4 4"/>
+    </svg>
+</div>
+
+<!-- Over the trail only, beside the trail button: pass the trail on as a link, and empty it (trail.js). The eraser
+     last, furthest from the button that leaves the trail. -->
+<div id="trail-share-btn" class="ui-btn" aria-label="Share trail" data-tip="Copy trail link (C)">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        <!-- Two links of a chain, each open towards the other: a link to the trail. A little lighter than the other glyphs' 2.5. -->
+        <path style="stroke-linecap:round;stroke-linejoin:round;stroke-width:2.6" d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71 M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+    </svg>
+</div>
+<div id="trail-clear-btn" class="ui-btn" aria-label="Clear trail" data-tip="Clear trail">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        <!-- An eraser on the line it has rubbed out: the trail is wiped, nothing leaves the collection. -->
+        <path style="stroke-linecap:round;stroke-linejoin:round;stroke-width:1.89" d="M19 20h-10.5l-4.21-4.3a1 1 0 0 1 0-1.41l10-10a1 1 0 0 1 1.41 0l5 5a1 1 0 0 1 0 1.41l-9.2 9.3 M18 13.3l-6.3-6.3"/>
+    </svg>
+</div>
+
+
+<div id="search-box" aria-label="Search collection" data-tip="Search collection (F)">
+    <div id="search-icon">
+        <svg viewBox="0 0 24 24" class="search-loupe">
+            <circle cx="10" cy="11" r="8"/>
+            <line style="stroke-linecap:butt;stroke-linejoin:miter" x1="16" y1="17" x2="22" y2="23"/>
+        </svg>
+        <svg viewBox="0 0 24 24" class="search-cross">
+            <line style="stroke-linecap:butt;stroke-linejoin:miter" x1="5" y1="5" x2="19" y2="19"/>
+            <line style="stroke-linecap:butt;stroke-linejoin:miter" x1="19" y1="5" x2="5" y2="19"/>
+        </svg>        
+    </div>
+    <!-- enterkeyhint labels the soft keyboard's return key "search" rather than "go", which is what it does: the query is already live, so the key confirms and dismisses. type stays text, not search, since the × button is this interface's own. -->
+    <input id="search-input" type="text" placeholder="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" tabindex="1" />
+</div>
+
+<div id="search-cancel-btn" class="ui-btn" aria-label="Reset selection" data-tip="Reset selection (Esc)">
+    <svg viewBox="0 0 24 24">
+        <line style="stroke-linecap:butt;stroke-linejoin:miter" x1="5" y1="5" x2="19" y2="19"/>
+        <line style="stroke-linecap:butt;stroke-linejoin:miter" x1="19" y1="5" x2="5" y2="19"/>
+    </svg>
+</div>
+
+<!-- The open item's own post on datavis.social, for the items that have one: items.json carries a `mastodon`
+     object with the post's url. One button to the left of the x, the slot the share button used to hold.
+     The glyph is this collection's own speech bubble (favicon.svg) mirrored and emptied of its bar chart: the
+     same mark, turned the other way, because this one leads out of the atlas rather than standing for it. -->
+<div id="mastodon-btn" class="ui-btn" aria-label="Open on datavis.social" data-tip="Open on datavis.social">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+        <!-- The favicon's own outline at its own proportions: a drawn speech bubble, not a rounded-off one. It
+             keeps the favicon's square cap and mitred join, which is what holds the tail to a crisp point.
+             One departure: the tail's mouth is opened from 3.9 to 5.6 units, so at 2.5 of stroke there is still a
+             gap to see where the bubble ends and the tail begins instead of the two running together. -->
+        <path style="stroke-linecap:square;stroke-linejoin:miter" d="M 22.26 9.22 C 22.11 4.52 16.74 2.22 12.27 1.97 C 7.81 1.72 2.02 4.39 1.79 9.43 C 1.6 13.72 3.7 16.1 8.7 16.5 C 8.9 18.4 8.5 20.2 7.48 22.28 C 11.4 21.1 13.2 18.6 14.3 16.8 C 19.5 16.5 22.4 13.74 22.26 9.22 Z"/>
+    </svg>
+</div>
+
+<div id="shuffle-btn" class="ui-btn" aria-label="Random item" data-tip="Random item (R)">
+<svg viewBox="0 0 24 24">
+  <path style="stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:10"
+        d="M2 17H6C7 17 8 16 9 15L13 9C14 8 15 7 16 7H21
+           M18 4L22 7L18 10"/>
+  <path style="stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:10"
+        d="M2 7H6C7 7 8 7 10 8.5
+           M21 17H16C15 17 14 16.5 12.5 14.5
+           M18 14L22 17L18 20"/>
+</svg>
+
+</div>
+
+<!-- View switcher: three segments, grid | map | list, with the map in the middle because it is the view the other two are read against. The container keeps the old #mode-btn id, so its corner position and the lightbox exit cue still find it; each segment is its own button. -->
+<div id="mode-btn" class="view-switch" role="group" aria-label="View">
+    <button type="button" class="view-seg" data-view="map" data-tip="Map view (1)" aria-label="Map view" aria-pressed="true">
+        <svg viewBox="0 0 24 24" class="icon-map" aria-hidden="true">
+            <rect x="9.5" y="9.5" width="5" height="5" fill="currentColor"/>
+            <rect x="3" y="11" width="3" height="3" fill="currentColor"/>
+            <rect x="9.5" y="2.5" width="3" height="3" fill="currentColor"/>
+            <rect x="17.5" y="7.5" width="3" height="3" fill="currentColor"/>
+            <rect x="5.5" y="17.5" width="3" height="3" fill="currentColor"/>
+            <rect x="15" y="18" width="3" height="3" fill="currentColor"/>
+        </svg>
+    </button>
+    <button type="button" class="view-seg" data-view="grid" data-tip="Grid view (2)" aria-label="Grid view" aria-pressed="false">
+        <svg viewBox="0 0 24 24" class="icon-grid" aria-hidden="true">
+            <!-- A three-column masonry with the breaks staggered from column to column, so no gaps line up into a cross. Columns and rows are 2 apart. -->
+            <rect x="4" y="5" width="4" height="5" fill="currentColor"/>
+            <rect x="4" y="12" width="4" height="7" fill="currentColor"/>
+            <rect x="10" y="5" width="4" height="8" fill="currentColor"/>
+            <rect x="10" y="15" width="4" height="4" fill="currentColor"/>
+            <rect x="16" y="5" width="4" height="3" fill="currentColor"/>
+            <rect x="16" y="10" width="4" height="9" fill="currentColor"/>
+        </svg>
+    </button>
+    <button type="button" class="view-seg" data-view="list" data-tip="List view (3)" aria-label="List view" aria-pressed="false">
+        <svg viewBox="0 0 24 24" class="icon-list" aria-hidden="true">
+            <!-- Dots on the left, where the list's thumbnail column sits. -->
+            <rect x="5" y="6" width="2.2" height="2.2" fill="currentColor"/>
+            <rect x="9.0" y="6" width="10.2" height="2.2" fill="currentColor"/>
+            <rect x="5" y="11" width="2.2" height="2.2" fill="currentColor"/>
+            <rect x="9.0" y="11" width="10.2" height="2.2" fill="currentColor"/>
+            <rect x="5" y="16" width="2.2" height="2.2" fill="currentColor"/>
+            <rect x="9.0" y="16" width="10.2" height="2.2" fill="currentColor"/>
+        </svg>
+    </button>
+</div>
+
+<script>
+// The view the address names, marked in the switcher from the first paint rather than once the atlas has loaded,
+// so a link to the list does not show the map's segment lit while it loads. A rough reading of the address; the
+// router (_syncViewSwitcher) has the last word once the collection is in.
+(() => {
+    const m = /(?:^#|\/)(list|grid)(?=[\/:]|$)/.exec(location.hash || '');
+    const view = m ? m[1] : 'map';
+    document.querySelectorAll('#mode-btn .view-seg').forEach((seg) => {
+        const on = seg.getAttribute('data-view') === view;
+        seg.classList.toggle('active', on);
+        seg.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+})();
+</script>
+
+<div id="list-view"><canvas id="list-links" aria-hidden="true"></canvas></div>
+<div id="grid-view" aria-label="Grid"><div class="grid-inner"></div></div>
+
+<div id="tag-sidebar" aria-label="Tags"><div id="tag-cloud"></div></div>
+<div id="tag-gap-cover" aria-hidden="true"></div>
+<div id="info-shield" aria-hidden="true"></div>
+<span id="tag-measure" aria-hidden="true"></span>
+
+<canvas id="netvis" aria-hidden="true"></canvas>
+
+<main></main>
+
+<div id="mode-bridge" aria-hidden="true"></div>
+<canvas id="stub-bridge" aria-hidden="true"></canvas>
+
+<!-- The trail view, over whichever view is open (see trail.js): a ground in the page colour, and on it a plane that
+     pans sideways, holding the arcs between linked items, the lines from tags to items, the tags and the items. -->
+<div id="trail-view" aria-label="Trail" hidden>
+    <div id="trail-ground"></div>
+    <div id="trail-plane">
+        <svg id="trail-arcs" aria-hidden="true"></svg>
+        <svg id="trail-ties" aria-hidden="true"></svg>
+        <div id="trail-tags"></div>
+        <div id="trail-tiles"></div>
+    </div>
+</div>
+
+<div id="lightbox"></div>
+<div id="info-overlay"></div>
+<div id="info-overlay-close" class="ui-btn">
+    <svg viewBox="0 0 24 24">
+        <line style="stroke-linecap:butt;stroke-linejoin:miter" x1="5" y1="5" x2="19" y2="19"/>
+        <line style="stroke-linecap:butt;stroke-linejoin:miter" x1="19" y1="5" x2="5" y2="19"/>
+    </svg>
+</div>
+
+<!-- Shown from the first paint, while the atlas loads behind it, and only when the address named nothing (see the
+     script after it). The bubbles are the same file the About panel shows (src/img/bubbles.svg). -->
+<div id="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title" hidden>
+    <div id="welcome-card">
+        <div id="welcome-figure" aria-hidden="true">
+            <img src="src/img/bubbles.svg" width="600" height="200" alt="">
+        </div>
+        <h1 id="welcome-title">Welcome to Data in Dialogue</h1>
+        <p>This growing collection gathers projects and publications about data visualization for critique, deliberation, and empowerment.</p>
+        <div id="welcome-actions">
+            <button type="button" id="welcome-more" class="welcome-btn">Learn More</button>
+            <button type="button" id="welcome-start" class="welcome-btn welcome-btn-go">Start Exploring</button>
+        </div>
+    </div>
+</div>
+<script>
+// Whether this load earns the card, decided here rather than in the app scripts so it is up at the first paint,
+// while the atlas behind it is still loading. The words on its two buttons fade in once the atlas is ready (body.booting).
+// Only when the address names nothing: an item, a tag, a query, a view or the about panel is a reader who already
+// knows where they are going, or a link someone shared. Not on a local copy (a dev server, a file, a machine on the
+// home network), which is someone working on the atlas who has met it many times over. And not after a reload the
+// mode asked for (the mode script below) if the card had been dismissed before it: that is the same visit carrying
+// on. Nor after the browser reloaded a page it had ended itself (iOS does, when a tab runs out of memory): the visit is
+// noted in the tab's session while it lasts and the note taken back as the page is left, so a note still there at load
+// is a visit that was cut off. A reload the reader asks for leaves the page properly and brings the card back.
+// components.js calls window._noteVisit once the card is dismissed.
+window._noteVisit = (on) => {
+    try {
+        if (on) sessionStorage.setItem('atlas.visit', '1');
+        else sessionStorage.removeItem('atlas.visit');
+    } catch (e) {}
+};
+window._welcomeAtLoad = (() => {
+    let goneBeforeModeReload = false;
+    let cutOff = false;
+    try {
+        cutOff = sessionStorage.getItem('atlas.visit') === '1';
+        goneBeforeModeReload = sessionStorage.getItem('atlas.modeReload') === 'welcome-closed';
+        sessionStorage.removeItem('atlas.modeReload');
+    } catch (e) {}
+    const h = (location.hostname || '').replace(/^\[|\]$/g, '').toLowerCase();
+    const isLocal = location.protocol === 'file:' || !h
+        || h === 'localhost' || h.endsWith('.localhost') || h.endsWith('.local') || h.endsWith('.test')
+        || h === '::1' || h === '0.0.0.0'
+        || /^127\./.test(h) || /^10\./.test(h) || /^192\.168\./.test(h)
+        || /^172\.(1[6-9]|2\d|3[01])\./.test(h);
+    const addressEmpty = !(location.hash || '').replace(/^#/, '') && !(location.search || '');
+    const welcome = document.getElementById('welcome');
+    window.addEventListener('pagehide', () => window._noteVisit(false));
+    // Back in a page the browser had kept whole: the visit goes on, unless the card is still up.
+    window.addEventListener('pageshow', (e) => { if (e.persisted && (!welcome || welcome.hidden)) window._noteVisit(true); });
+    if (!welcome || !addressEmpty || isLocal || goneBeforeModeReload || cutOff) {
+        window._noteVisit(true);
+        return false;
+    }
+    // Bind the last two words of each paragraph. text-wrap: pretty and balance are both capped at a few lines by
+    // the engines and measurably do nothing on a block this tall, so the orphan is prevented outright.
+    welcome.querySelectorAll('#welcome-card p').forEach((p) => {
+        p.textContent = p.textContent.replace(/\s+(\S+)\s*$/, ' $1');
+    });
+    welcome.hidden = false;
+    // Behind the card the atlas fades in when it is ready; without it, it is just there (see #boot-cover).
+    document.documentElement.classList.add('boot-welcome');
+    // Next frame, so the opacity has a state to travel from.
+    requestAnimationFrame(() => { if (!welcome.hidden) welcome.classList.add('visible'); });
+    return true;
+})();
+</script>
+
+<!-- Covers the page while a turn of the screen switches the mode (see the mode script below and _switchMode in
+     main.js), so the old page stretched into the new shape is never seen. -->
+<div id="mode-curtain" aria-hidden="true"></div>
+
+<script>
+// One mode for the whole app at a time. Desktop means the primary pointer is a mouse or trackpad (a laptop,
+// a desktop), or a touch screen held sideways in a window shaped the same way: a phone or a tablet in landscape has
+// the room for the net vis, the tag vis and the list's curves, so it gets the regular page. Everything else is
+// mobile: a phone held upright, and a tablet held upright or showing the atlas in an upright window (split screen,
+// Stage Manager). A tablet follows its window even with a trackpad or a pencil attached, which make it answer
+// any-hover and any-pointer: fine although it is still driven by touch. Mobile has no tag vis, and shows an item in the full-screen detail (src/app/item.js) in every view. A narrow
+// desktop window stays desktop, since it still has hover. The stylesheet keys off the is-mobile class rather than
+// its own device queries, so the CSS and the JS can't disagree.
+// Driven by touch, whichever mode that gives: the browser's bars slide in and out as the page scrolls, and the
+// page bounces at its ends. The app reads this where that matters rather than the mode (see core.js).
+const isTouchFirst = !window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+// Sideways asks the screen and the window both, so neither can flip it alone: the keyboard shortens the window of a
+// phone held upright (on Android), and a narrow split-screen window on a tablet held sideways is upright.
+function _windowSideways() {
+    const type = screen.orientation && screen.orientation.type;
+    return (type ? type.startsWith('landscape') : true) && window.innerWidth > window.innerHeight;
+}
+let isMobile = isTouchFirst && !_windowSideways();
+let _modeSwitching = false;   // while _switchMode (main.js) is rebuilding the views: the curtain stays up
+document.documentElement.classList.toggle('is-mobile', isMobile);
+document.body.classList.toggle('is-mobile', isMobile);
+// Turning the screen, or reshaping the window, across that line switches the mode in place, without a reload
+// (_switchMode in main.js). The curtain goes up the moment the window crosses the line, and the switch waits for
+// the window to settle, since it reports its new size over several resizes; a window that wobbles back before then
+// only lowers the curtain again. Before main.js has run there is no switch to call yet, and the page reloads, as it
+// always used to.
+if (isTouchFirst) (() => {
+    const curtain = document.getElementById('mode-curtain');
+    let check = 0;
+    const recheck = () => {
+        const mobile = !_windowSideways();
+        if (curtain) curtain.classList.toggle('up', mobile !== isMobile || _modeSwitching);
+        clearTimeout(check);
+        check = setTimeout(() => {
+            const mobile = !_windowSideways();
+            if (mobile === isMobile) return;
+            if (typeof _switchMode === 'function') { _switchMode(mobile); return; }
+            // The same visit carries on, so the reloaded page is told whether the welcome card was still up.
+            try {
+                const welcome = document.getElementById('welcome');
+                sessionStorage.setItem('atlas.modeReload', welcome && !welcome.hidden ? 'welcome-open' : 'welcome-closed');
+            } catch (e) {}
+            location.reload();
+        }, 250);
+    };
+    window.addEventListener('resize', recheck);
+    if (screen.orientation) screen.orientation.addEventListener('change', recheck);
+})();
+</script>
+
+<script data-app-dir="src/app" data-app="core components map list grid item tag trail main">
+// The app is plain scripts sharing one global scope, run in the order data-app lists them (async = false keeps
+// inserted scripts in order). A name marked :mobile or :desktop is loaded in that mode only; none is now, since the
+// mode can change while the page is open, and item.js and tag.js keep to their own mode at run time. main.js goes last:
+// it fetches items.json and starts everything, so the rest must already be defined. prepare.js reads the same
+// list to inline the scripts into index.html, in the same order.
+const appDir = document.currentScript.dataset.appDir;
+document.currentScript.dataset.app.split(' ').forEach((entry) => {
+    const [name, only] = entry.split(':');
+    if (only && (only === 'mobile') !== isMobile) return;
+    const s = document.createElement('script');
+    s.src = appDir + '/' + name + '.js';
+    s.async = false;
+    document.body.appendChild(s);
+});
+</script>
+</body>
+</html>

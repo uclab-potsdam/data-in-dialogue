@@ -3,14 +3,452 @@
 <channel>
   <title>Data in Dialogue</title>
   <link>https://infovis.fh-potsdam.de/atlas/</link>
-  <description>An Interactive Atlas of Critical Data Visualization</description>
+  <description>An Atlas of Critical Data Visualization</description>
   <atom:link href="https://infovis.fh-potsdam.de/atlas/feed.xml" rel="self" type="application/rss+xml" />
-  <lastBuildDate>Thu, 01 Oct 2026 12:56:20 GMT</lastBuildDate>
+  <lastBuildDate>Wed, 16 Dec 2026 11:00:46 GMT</lastBuildDate>
   <image>
     <url>https://infovis.fh-potsdam.de/atlas/favicon.png</url>
     <title>Data in Dialogue</title>
     <link>https://infovis.fh-potsdam.de/atlas/</link>
   </image>
+
+<item>
+  <title>Free the Map: From Atlas to Hermes: A New Cartography of Borders and Migration</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:houtum2024free</link>
+  <pubDate>Wed, 16 Dec 2026 11:00:46 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:houtum2024free</guid>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:houtum2024free"><img src="https://infovis.fh-potsdam.de/atlas/images/houtum2024free.webp" alt="Free the Map: From Atlas to Hermes: A New Cartography of Borders and Migration"/></a></p>
+<p>Henk van Houtum</p>
+<p>nai010 publishers, 2024</p>
+<blockquote>A map is a visual story of the world. It feeds our imagination and shapes our view of the world. A standard atlas, however, predominantly tells only one story, that of the nation-state. It depicts a world in which people are uniformly packed into national containers, enclosed by borders, and in which migration is often represented as threatening invasion arrows.<br/>Free the map goes beyond this narrow, state-centric cartography. The book argues for a new cartographic story: a Hermes – the grandson of Atlas and the god of mobility and human connections. To this end, it discusses several visually compelling,…</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:education">#education</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:mapping">#mapping</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:migration">#migration</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:politics">#politics</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:power">#power</a></p>
+<p><strong><a href="https://www.nai010.com/en/product/free-the-map/">https://www.nai010.com/en/product/free-the-map/</a></strong></p>]]></description>
+  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/houtum2024free.webp" length="76496" type="image/webp"/>
+  <dc:creator>Henk van Houtum</dc:creator>
+  <category>education</category><category>mapping</category><category>migration</category><category>politics</category><category>power</category>
+</item>
+
+<item>
+  <title>Anatomy Of An AI Kill Chain</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:goodfriend2026anatomy</link>
+  <pubDate>Mon, 07 Dec 2026 11:00:07 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:goodfriend2026anatomy</guid>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:goodfriend2026anatomy"><img src="https://infovis.fh-potsdam.de/atlas/images/goodfriend2026anatomy.webp" alt="Anatomy Of An AI Kill Chain"/></a></p>
+<p>Sophia Goodfriend, Heidy Khlaaf, Namir Shabibi, Joe Dyke, Nathan Walker</p>
+<p>Airwars and AI Now, 2026</p>
+<blockquote>AI warfare is much discussed, but often little understood. Rather than a single overarching programme, military AI today consists of overlapping machine learning algorithms rapidly automating tasks previously carried out by humans. In turn, human oversight and accountability are steadily disappearing.<br/>This story portrays a fictional, and simplified, account of an AI-enabled attack.<br/>To demystify military AI, we construct an abstract kill chain that reflects an AI targeting cycle. Rather than copying a formal kill chain framework used by a specific state, our schema instead illustrates the tactical activities and decisions involving the use of AI systems through six stages:…</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:ai">#ai</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:conflict">#conflict</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:ethics">#ethics</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:speculation">#speculation</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:storytelling">#storytelling</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:surveillance">#surveillance</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:violence">#violence</a></p>
+<p><strong><a href="https://ai-killchain.airwars.org">https://ai-killchain.airwars.org</a></strong></p>]]></description>
+  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/goodfriend2026anatomy.webp" length="49152" type="image/webp"/>
+  <dc:creator>Sophia Goodfriend, Heidy Khlaaf, Namir Shabibi, Joe Dyke, Nathan Walker</dc:creator>
+  <category>ai</category><category>conflict</category><category>ethics</category><category>speculation</category><category>storytelling</category><category>surveillance</category><category>violence</category>
+</item>
+
+<item>
+  <title>DRUIDjs — A JavaScript Library for Dimensionality Reduction</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:cutura2020druidjs</link>
+  <pubDate>Fri, 20 Nov 2026 11:00:14 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:cutura2020druidjs</guid>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:cutura2020druidjs"><img src="https://infovis.fh-potsdam.de/atlas/images/cutura2020druidjs.webp" alt="DRUIDjs — A JavaScript Library for Dimensionality Reduction"/></a></p>
+<p>Rene Cutura, Christoph Kralj, Michael Sedlmair</p>
+<p>2020 IEEE Visualization Conference (VIS), 111–115, IEEE, 2020</p>
+<blockquote>Dimensionality reduction (DR) is a widely used technique for visualization. Nowadays, many of these visualizations are developed for the web, most commonly using JavaScript as the underlying programming language. So far, only few DR methods have a JavaScript implementation though, necessitating developers to write wrappers around implementations in other languages. In addition, those DR methods that exist in JavaScript libraries, such as PCA, t-SNE, and UMAP, do not offer consistent programming interfaces, hampering the quick integration of different methods. Toward a coherent and comprehensive DR programming framework, we developed an open source JavaScript library named DRUIDJS. Our library contains implementations…</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:opensource">#opensource</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:programming">#programming</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:projection">#projection</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:tool">#tool</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:www">#www</a></p>
+<p><strong><a href="https://saehm.github.io/DruidJS/">https://saehm.github.io/DruidJS/</a></strong></p>]]></description>
+  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/cutura2020druidjs.webp" length="65396" type="image/webp"/>
+  <dc:creator>Rene Cutura, Christoph Kralj, Michael Sedlmair</dc:creator>
+  <category>opensource</category><category>programming</category><category>projection</category><category>tool</category><category>www</category>
+</item>
+
+<item>
+  <title>The Values of Visualization: Nurturing a Reflective Community of Practice with Critical Visualization Activities</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:losev2026values</link>
+  <pubDate>Fri, 13 Nov 2026 11:05:32 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:losev2026values</guid>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:losev2026values"><img src="https://infovis.fh-potsdam.de/atlas/images/losev2026values.webp" alt="The Values of Visualization: Nurturing a Reflective Community of Practice with Critical Visualization Activities"/></a></p>
+<p>Tatiana Losev, Fearn Bishop, Jason Dykes, Søren Knudsen, Doris Kosminsky, Isabel Meirelles, Jagoda Walny, Wesley Willett, Georgia Panagiotidou</p>
+<p>BELIV Workshop at IEEE VIS, 2026</p>
+<blockquote>We report on three years of shared reflection among nine colleagues with different but complementary backgrounds, roles, and career stages who share a common interest in and commitment to visualization research, teaching, and learning. In our international community of practice, we reflect on our visualization belief systems through critical visualization activities that help us consider, develop and question our values in the context of our distinct personal and professional lives. To ground our research, we review the history of critical and reflective visualization. We suggest that reflective visualization practices offer opportunities for (1) deepening the role that value systems play…</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:community">#community</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:education">#education</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:ethics">#ethics</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:personal">#personal</a></p>
+<p><strong><a href="https://hdl.handle.net/1880/126185">https://hdl.handle.net/1880/126185</a></strong></p>]]></description>
+  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/losev2026values.webp" length="47474" type="image/webp"/>
+  <dc:creator>Tatiana Losev, Fearn Bishop, Jason Dykes, Søren Knudsen, Doris Kosminsky, Isabel Meirelles, Jagoda Walny, Wesley Willett, Georgia Panagiotidou</dc:creator>
+  <category>community</category><category>education</category><category>ethics</category><category>personal</category>
+</item>
+
+<item>
+  <title>Epistemic Tensions: Reframing A Visualization Co-Design through Entanglement Theory</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:wei2026epistemic</link>
+  <pubDate>Thu, 12 Nov 2026 11:00:28 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:wei2026epistemic</guid>
+  <description><![CDATA[<p>Wei Wei, Foroozan Daneshzand, Zezhong Wang, Erica Mattson, Jenny Farkas, Sarah Storteboom, Charles Perin, Sheelagh Carpendale</p>
+<p>BELIV Workshop at IEEE VIS, 2026</p>
+<blockquote>In this work, we present how employing the lens of entanglement helped us examine and reframe epistemic tensions arising in a visualization co-design project. Entanglement theory challenges traditional assumptions in the visualization research community by emphasizing that knowledge is not produced through linear, isolated processes, but is inherently entangled with phenomena and apparatuses. While this perspective offers a compelling critique of conventional research practices, its practical value for visualization research remains underexplored. We apply the entanglement lens to examine and reframe the epistemic tensions that emerged in a longitudinal community-based visualization co-design project. Our experience shows that the entanglement perspective…</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:collaboration">#collaboration</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:community">#community</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:design">#design</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:epistemology">#epistemology</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:methods">#methods</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:theory">#theory</a></p>
+<p><strong><a href="https://arxiv.org/abs/2608.14364">https://arxiv.org/abs/2608.14364</a></strong></p>]]></description>
+  <dc:creator>Wei Wei, Foroozan Daneshzand, Zezhong Wang, Erica Mattson, Jenny Farkas, Sarah Storteboom, Charles Perin, Sheelagh Carpendale</dc:creator>
+  <category>collaboration</category><category>community</category><category>design</category><category>epistemology</category><category>methods</category><category>theory</category>
+</item>
+
+<item>
+  <title>Atlante Calvino: Literature and Visualization</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:serra2020atlante</link>
+  <pubDate>Tue, 03 Nov 2026 11:00:43 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:serra2020atlante</guid>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:serra2020atlante"><img src="https://infovis.fh-potsdam.de/atlas/images/serra2020atlante.webp" alt="Atlante Calvino: Literature and Visualization"/></a></p>
+<p>Francesca Serra, Valeria Cavalloro, Virginia Giustetto, Margherita Parigini, Michele Mauri, Tommaso Elli, Ángeles Briones, Beatrice Gobbo, Marco Pappalepore</p>
+<p>Université de Genève and Politecnico di Milano, DensityDesign Research Lab, 2020</p>
+<blockquote>Today, Italo Calvino would be almost one hundred years old. Challenged by the profound changes that literature, the press, media and research are facing, he would not have locked himself in to defend the besieged fortress of human studies. He would have gone out to see.<br/>Literature, as Calvino thought about it, performed it and moulded it between the 1940's and the 1980’s, had one main purpose: to keep the mind open. To make it flexible enough, not to understand all the complexity of the world, but at least to measure it. And furthermore, to draw a few conclusions from…</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:collaboration">#collaboration</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:design">#design</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:exploration">#exploration</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:humanities">#humanities</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:interpretation">#interpretation</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:literature">#literature</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:mapping">#mapping</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:text">#text</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:www">#www</a></p>
+<p><strong><a href="https://atlantecalvino.unige.ch">https://atlantecalvino.unige.ch</a></strong></p>]]></description>
+  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/serra2020atlante.webp" length="58778" type="image/webp"/>
+  <dc:creator>Francesca Serra, Valeria Cavalloro, Virginia Giustetto, Margherita Parigini, Michele Mauri, Tommaso Elli, Ángeles Briones, Beatrice Gobbo, Marco Pappalepore</dc:creator>
+  <category>collaboration</category><category>design</category><category>exploration</category><category>humanities</category><category>interpretation</category><category>literature</category><category>mapping</category><category>text</category><category>www</category>
+</item>
+
+<item>
+  <title>When the Designer Shows Up In the Design</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:groeger2017when</link>
+  <pubDate>Thu, 29 Oct 2026 11:00:34 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:groeger2017when</guid>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:groeger2017when"><img src="https://infovis.fh-potsdam.de/atlas/images/groeger2017when.webp" alt="When the Designer Shows Up In the Design"/></a></p>
+<p>Lena V. Groeger</p>
+<p>ProPublica, 2017</p>
+<blockquote>How our assumptions, perspectives, intuitions — and yes, our biases — shape what we design and how we design it.</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:absence">#absence</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:data">#data</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:design">#design</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:discrimination">#discrimination</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:framing">#framing</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:inclusion">#inclusion</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:indigenous">#indigenous</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:journalism">#journalism</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:mapping">#mapping</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:people">#people</a></p>
+<p><strong><a href="https://www.propublica.org/article/when-the-designer-shows-up-in-the-design">https://www.propublica.org/article/when-the-designer-shows-up-in-the-design</a></strong></p>]]></description>
+  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/groeger2017when.webp" length="27130" type="image/webp"/>
+  <dc:creator>Lena V. Groeger</dc:creator>
+  <category>absence</category><category>data</category><category>design</category><category>discrimination</category><category>framing</category><category>inclusion</category><category>indigenous</category><category>journalism</category><category>mapping</category><category>people</category>
+</item>
+
+<item>
+  <title>Circular Communities: Learning from Global Practices using the Circular Value Flower</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:leclercq2026circular</link>
+  <pubDate>Wed, 28 Oct 2026 11:00:32 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:leclercq2026circular</guid>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:leclercq2026circular"><img src="https://infovis.fh-potsdam.de/atlas/images/leclercq2026circular.webp" alt="Circular Communities: Learning from Global Practices using the Circular Value Flower"/></a></p>
+<p>Els Leclercq, Mo Smit, Fátima Delgado Medina</p>
+<p>TU Delft OPEN Publishing and nai010 publishers, 2026</p>
+<blockquote>From local action to global inspiration: how communities around the world are shaping a circular future through collective, relational, and regenerative entrepreneurial practices. Building on the first edition of Circular Communities (2022), this second edition explores culturally diverse and community-led approaches to circular resource stewardship. These examples demonstrate how communities generate ecological, cultural, social, aesthetic and financial value by collectively closing resource loops.<br/>In their new book, urban designer Els Leclercq, architect Mo Smit and regenerative entrepreneurship expert Fátima Delgado Medina expand on the Circular Value Flower: a value-based, relational model developed to analyse, communicate and design circular practices. This…</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:cities">#cities</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:community">#community</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:diagrams">#diagrams</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:economics">#economics</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:indigenous">#indigenous</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:methods">#methods</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:sustainability">#sustainability</a></p>
+<p><strong><a href="https://doi.org/10.59490/mt.262">https://doi.org/10.59490/mt.262</a></strong></p>]]></description>
+  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/leclercq2026circular.webp" length="59924" type="image/webp"/>
+  <dc:creator>Els Leclercq, Mo Smit, Fátima Delgado Medina</dc:creator>
+  <category>cities</category><category>community</category><category>diagrams</category><category>economics</category><category>indigenous</category><category>methods</category><category>sustainability</category>
+</item>
+
+<item>
+  <title>All Light, Expanded: Interactive Companion</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:anthony2021light</link>
+  <pubDate>Tue, 27 Oct 2026 11:00:37 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:anthony2021light</guid>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:anthony2021light"><img src="https://infovis.fh-potsdam.de/atlas/images/anthony2021light.webp" alt="All Light, Expanded: Interactive Companion"/></a></p>
+<p>Theo Anthony, A Lot of Moving Parts, Bhavik Singh</p>
+<p>Sandbox Films and Memory, 2021</p>
+<blockquote>An exploration of the shared histories of cameras, weapons, policing and justice. As surveillance technologies become a fixture in everyday life, the film interrogates the complexity of an objective point of view, probing the biases inherent in both human perception and the lens.</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:epistemology">#epistemology</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:film">#film</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:history">#history</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:interaction">#interaction</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:perception">#perception</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:photography">#photography</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:power">#power</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:storytelling">#storytelling</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:surveillance">#surveillance</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:text">#text</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:time">#time</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:violence">#violence</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:www">#www</a></p>
+<p><strong><a href="https://alllightexpanded.com">https://alllightexpanded.com</a></strong></p>]]></description>
+  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/anthony2021light.webp" length="86468" type="image/webp"/>
+  <dc:creator>Theo Anthony, A Lot of Moving Parts, Bhavik Singh</dc:creator>
+  <category>epistemology</category><category>film</category><category>history</category><category>interaction</category><category>perception</category><category>photography</category><category>power</category><category>storytelling</category><category>surveillance</category><category>text</category><category>time</category><category>violence</category><category>www</category>
+</item>
+
+<item>
+  <title>Implicit Error, Uncertainty and Confidence in Visualization: an Archaeological Case Study</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:panagiotidou2022implicit</link>
+  <pubDate>Thu, 22 Oct 2026 15:09:24 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:panagiotidou2022implicit</guid>
+  <description><![CDATA[<p>Georgia Panagiotidou, Ralf Vandam, Jeroen Poblome, Andrew Vande Moere</p>
+<p>IEEE Transactions on Visualization and Computer Graphics, 28(12), 4389–4402, 2022</p>
+<blockquote>While we know that the visualization of quantifiable uncertainty impacts the confidence in insights, little is known about whether the same is true for uncertainty that originates from aspects so inherent to the data that they can only be accounted for qualitatively. Being embedded within an archaeological project, we realized how assessing such qualitative uncertainty is crucial in gaining a holistic and accurate understanding of regional spatio-temporal patterns of human settlements over millennia. We therefore investigated the impact of visualizing qualitative implicit errors on the sense-making process via a probe that deliberately represented three distinct implicit errors, i.e., differing collection…</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:data">#data</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:epistemology">#epistemology</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:humanities">#humanities</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:trust">#trust</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:uncertainty">#uncertainty</a></p>
+<p><strong><a href="https://lirias.kuleuven.be/retrieve/aa9a3542-f8a0-407e-93ac-ee3b6bba143b">https://lirias.kuleuven.be/retrieve/aa9a3542-f8a0-407e-93ac-ee3b6bba143b</a></strong></p>]]></description>
+  <dc:creator>Georgia Panagiotidou, Ralf Vandam, Jeroen Poblome, Andrew Vande Moere</dc:creator>
+  <category>data</category><category>epistemology</category><category>humanities</category><category>trust</category><category>uncertainty</category>
+</item>
+
+<item>
+  <title>A Framework for Externalizing Implicit Error Using Visualization</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:mccurdy2019framework</link>
+  <pubDate>Thu, 22 Oct 2026 15:05:42 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:mccurdy2019framework</guid>
+  <description><![CDATA[<p>Nina McCurdy, Julie Gerdes, Miriah Meyer</p>
+<p>IEEE Transactions on Visualization and Computer Graphics, 25(1), 925–935, 2019</p>
+<blockquote>This paper presents a framework for externalizing and analyzing expert knowledge about discrepancies in data through the use of visualization. Grounded in an 18-month design study with global health experts, the framework formalizes the notion of data discrepancies as implicit error, both in global health data and more broadly. We use the term implicit error to describe measurement error that is inherent to and pervasive throughout a dataset, but that isn't explicitly accounted for or defined. Instead, implicit error exists in the minds of experts, is mainly qualitative, and is accounted for subjectively during expert interpretation of the data. Externalizing…</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:annotation">#annotation</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:data">#data</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:design">#design</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:epistemology">#epistemology</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:methods">#methods</a></p>
+<p><strong><a href="https://sci.utah.edu/~vdl/papers/2018_infovis_IE-Framework.pdf">https://sci.utah.edu/~vdl/papers/2018_infovis_IE-Framework.pdf</a></strong></p>]]></description>
+  <dc:creator>Nina McCurdy, Julie Gerdes, Miriah Meyer</dc:creator>
+  <category>annotation</category><category>data</category><category>design</category><category>epistemology</category><category>methods</category>
+</item>
+
+<item>
+  <title>Seeing What You Believe or Believing What You See? Belief Biases Correlation Estimation</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:xiong2023seeing</link>
+  <pubDate>Thu, 22 Oct 2026 11:59:59 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:xiong2023seeing</guid>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:xiong2023seeing"><img src="https://infovis.fh-potsdam.de/atlas/images/xiong2023seeing.webp" alt="Seeing What You Believe or Believing What You See? Belief Biases Correlation Estimation"/></a></p>
+<p>Cindy Xiong, Chase Stokes, Yea-Seul Kim, Steven Franconeri</p>
+<p>IEEE Transactions on Visualization and Computer Graphics, 29(1), 493–503, 2023</p>
+<blockquote>When an analyst or scientist has a belief about how the world works, their thinking can be biased in favor of that belief. Therefore, one bedrock principle of science is to minimize that bias by testing the predictions of one's belief against objective data. But interpreting visualized data is a complex perceptual and cognitive process. Through two crowdsourced experiments, we demonstrate that supposedly objective assessments of the strength of a correlational relationship can be influenced by how strongly a viewer believes in the existence of that relationship. Participants viewed scatterplots depicting a relationship between meaningful variable pairs (e.g., number of…</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:analytics">#analytics</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:bias">#bias</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:cognition">#cognition</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:interpretation">#interpretation</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:perception">#perception</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:personal">#personal</a></p>
+<p><strong><a href="https://arxiv.org/pdf/2208.04436">https://arxiv.org/pdf/2208.04436</a></strong></p>]]></description>
+  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/xiong2023seeing.webp" length="36268" type="image/webp"/>
+  <dc:creator>Cindy Xiong, Chase Stokes, Yea-Seul Kim, Steven Franconeri</dc:creator>
+  <category>analytics</category><category>bias</category><category>cognition</category><category>interpretation</category><category>perception</category><category>personal</category>
+</item>
+
+<item>
+  <title>The people holding up the internet</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:wadhwani2026people</link>
+  <pubDate>Thu, 08 Oct 2026 14:46:13 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:wadhwani2026people</guid>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:wadhwani2026people"><img src="https://infovis.fh-potsdam.de/atlas/images/wadhwani2026people.webp" alt="The people holding up the internet"/></a></p>
+<p>Akash Wadhwani</p>
+<p>a Data Drop · sheets.works, 2026</p>
+<blockquote>Four billion phones ask one text file what time it is, and a lecturer at UCLA keeps it in his spare time. We counted who writes the software under your phone, from the code itself.</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:economics">#economics</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:infrastructure">#infrastructure</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:journalism">#journalism</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:people">#people</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:power">#power</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:storytelling">#storytelling</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:time">#time</a></p>
+<p><strong><a href="https://sheets.works/data-viz/holding-up-the-internet">https://sheets.works/data-viz/holding-up-the-internet</a></strong></p>]]></description>
+  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/wadhwani2026people.webp" length="18342" type="image/webp"/>
+  <dc:creator>Akash Wadhwani</dc:creator>
+  <category>economics</category><category>infrastructure</category><category>journalism</category><category>people</category><category>power</category><category>storytelling</category><category>time</category>
+</item>
+
+<item>
+  <title>Ways of Seeing Data: Toward a Critical Literacy for Data Visualizations as Research Objects and Research Devices</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:gray2016ways</link>
+  <pubDate>Thu, 08 Oct 2026 07:12:31 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:gray2016ways</guid>
+  <description><![CDATA[<p>Jonathan Gray, Liliana Bounegru, Stefania Milan, Paolo Ciuccarelli</p>
+<p>Innovative Methods in Media and Communication Research, 227–251, Springer International Publishing, 2016</p>
+<blockquote>Gray, Bounegru, Milan and Ciuccarelli contribute towards a critical literacy for data visualizations as research objects and devices. The chapter argues for methodological reflexivity around the use of data visualizations in research as both instruments and objects of study. The authors develop a heuristic framework for studying three forms of mediation which data visualizations enact – drawing on research and insights from new media studies, science and technology studies, the history and philosophy of science, cultural studies and critical theory. The chapter illustrates these three forms of mediation with an analysis of visualizations of public finances from civil society organizations,…</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:data">#data</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:economics">#economics</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:epistemology">#epistemology</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:infrastructure">#infrastructure</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:journalism">#journalism</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:literacy">#literacy</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:methods">#methods</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:provenance">#provenance</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:theory">#theory</a></p>
+<p><strong><a href="https://kclpure.kcl.ac.uk/ws/portalfiles/portal/194590658/WaysOfSeeingData.pdf">https://kclpure.kcl.ac.uk/ws/portalfiles/portal/194590658/WaysOfSeeingData.pdf</a></strong></p>]]></description>
+  <dc:creator>Jonathan Gray, Liliana Bounegru, Stefania Milan, Paolo Ciuccarelli</dc:creator>
+  <category>data</category><category>economics</category><category>epistemology</category><category>infrastructure</category><category>journalism</category><category>literacy</category><category>methods</category><category>provenance</category><category>theory</category>
+</item>
+
+<item>
+  <title>Ways of Seeing</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:berger1972ways</link>
+  <pubDate>Thu, 08 Oct 2026 07:12:24 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:berger1972ways</guid>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:berger1972ways"><img src="https://infovis.fh-potsdam.de/atlas/images/berger1972ways.webp" alt="Ways of Seeing"/></a></p>
+<p>John Berger</p>
+<p>Penguin, 1972</p>
+<blockquote>How do we see the world around us? The Penguin on Design series includes the works of creative thinkers whose writings on art, design and the media have changed our vision forever.<br/>Seeing comes before words. The child looks and recognizes before it can speak. But there is also another sense in which seeing comes before words. It is seeing which establishes our place in the surrounding world; we explain that world with words, but word can never undo the fact that we are surrounded by it. The relation between what we see and what we know is never settled.</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:art">#art</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:economics">#economics</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:feminism">#feminism</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:film">#film</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:history">#history</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:interpretation">#interpretation</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:media">#media</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:perception">#perception</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:persuasion">#persuasion</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:photography">#photography</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:politics">#politics</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:power">#power</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:theory">#theory</a></p>
+<p><strong><a href="https://monoskop.org/images/9/9e/Berger_John_Ways_of_Seeing.pdf">https://monoskop.org/images/9/9e/Berger_John_Ways_of_Seeing.pdf</a></strong></p>]]></description>
+  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/berger1972ways.webp" length="45820" type="image/webp"/>
+  <dc:creator>John Berger</dc:creator>
+  <category>art</category><category>economics</category><category>feminism</category><category>film</category><category>history</category><category>interpretation</category><category>media</category><category>perception</category><category>persuasion</category><category>photography</category><category>politics</category><category>power</category><category>theory</category>
+</item>
+
+<item>
+  <title>The left is in denial about AI. The consequences could be catastrophic</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:bregman2026left</link>
+  <pubDate>Wed, 07 Oct 2026 14:20:41 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:bregman2026left</guid>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:bregman2026left"><img src="https://infovis.fh-potsdam.de/atlas/images/bregman2026left.webp" alt="The left is in denial about AI. The consequences could be catastrophic"/></a></p>
+<p>Rutger Bregman</p>
+<p>YouTube, 2026</p>
+<blockquote>Twenty years ago, climate denial was a problem of the right. Today, AI denial is a problem of the left. And the consequences could be even more disastrous.</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:advocacy">#advocacy</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:ai">#ai</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:economics">#economics</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:history">#history</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:politics">#politics</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:rhetoric">#rhetoric</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:time">#time</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:video">#video</a></p>
+<p><strong><a href="https://www.youtube.com/watch?v=KpTZbq-eV38">https://www.youtube.com/watch?v=KpTZbq-eV38</a></strong></p>]]></description>
+  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/bregman2026left.webp" length="37234" type="image/webp"/>
+  <dc:creator>Rutger Bregman</dc:creator>
+  <category>advocacy</category><category>ai</category><category>economics</category><category>history</category><category>politics</category><category>rhetoric</category><category>time</category><category>video</category>
+</item>
+
+<item>
+  <title>Palestinian Poppy: A Visual Act of Remembrance</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:defilippo2025palestinian</link>
+  <pubDate>Tue, 06 Oct 2026 12:17:30 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:defilippo2025palestinian</guid>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:defilippo2025palestinian"><img src="https://infovis.fh-potsdam.de/atlas/images/defilippo2025palestinian.webp" alt="Palestinian Poppy: A Visual Act of Remembrance"/></a></p>
+<p>Valentina D’Efilippo</p>
+<p>2025</p>
+<blockquote>This is my attempt to humanise the numbers and to grieve through making.<br/>Because even when words fail, we can still bear witness.<br/>Each painted dot represents a life lost: 20,200 children, 12,500 women, 1670 medical personell, 254 journalists.</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:art">#art</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:conflict">#conflict</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:death">#death</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:design">#design</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:emotion">#emotion</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:time">#time</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:violence">#violence</a></p>
+<p><strong><a href="https://vimeo.com/1125901026">https://vimeo.com/1125901026</a></strong></p>]]></description>
+  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/defilippo2025palestinian.webp" length="156722" type="image/webp"/>
+  <dc:creator>Valentina D’Efilippo</dc:creator>
+  <category>art</category><category>conflict</category><category>death</category><category>design</category><category>emotion</category><category>time</category><category>violence</category>
+</item>
+
+<item>
+  <title>Poppy Field - Visualising War Fatalities</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:defilippo2013poppy</link>
+  <pubDate>Tue, 06 Oct 2026 12:17:18 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:defilippo2013poppy</guid>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:defilippo2013poppy"><img src="https://infovis.fh-potsdam.de/atlas/images/defilippo2013poppy.webp" alt="Poppy Field - Visualising War Fatalities"/></a></p>
+<p>Valentina D’Efilippo, Nicolas Pigelet</p>
+<p>2013</p>
+<blockquote>The First World War was initially dubbed the war<br/>to end all wars. Sadly, the world has witnessed<br/>more than 200 conflicts in the 100 years since.<br/>Poppy Field reflects on the human cost of war<br/>from the beginning of the 20th Century.</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:conflict">#conflict</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:death">#death</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:design">#design</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:history">#history</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:time">#time</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:violence">#violence</a></p>
+<p><strong><a href="https://www.poppyfield.org">https://www.poppyfield.org</a></strong></p>]]></description>
+  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/defilippo2013poppy.webp" length="47110" type="image/webp"/>
+  <dc:creator>Valentina D’Efilippo, Nicolas Pigelet</dc:creator>
+  <category>conflict</category><category>death</category><category>design</category><category>history</category><category>time</category><category>violence</category>
+</item>
+
+<item>
+  <title>The lives lost in Gaza: A closer look at those killed in the conflict so far</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:kiyada2025lives</link>
+  <pubDate>Tue, 06 Oct 2026 07:03:16 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:kiyada2025lives</guid>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:kiyada2025lives"><img src="https://infovis.fh-potsdam.de/atlas/images/kiyada2025lives.webp" alt="The lives lost in Gaza: A closer look at those killed in the conflict so far"/></a></p>
+<p>Sudev Kiyada, Simon Scarr, Nidal al-Mughrabi</p>
+<p>Reuters, 2025</p>
+<blockquote>[…] The Israeli-Palestinian conflict is driven by competing claims for land. Israel - which has fought several wars with neighboring countries since its creation in 1948 - defends its right to secure its own borders. Palestinians want to create their own state in Gaza and the Israeli-occupied West Bank.<br/>Israel captured both territories in 1967 in the Six Day War. Gaza was a focal point for Palestinian uprisings against Israeli rule in 1988 and again in 2000.<br/>Israeli forces unilaterally pulled out in 2005 and Hamas - an Islamist group that seeks the destruction of Israel - seized control of…</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:conflict">#conflict</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:death">#death</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:history">#history</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:journalism">#journalism</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:people">#people</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:storytelling">#storytelling</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:violence">#violence</a></p>
+<p><strong><a href="https://www.reuters.com/graphics/ISRAEL-PALESTINIANS/FATALITIES/byvrxlqeqve/">https://www.reuters.com/graphics/ISRAEL-PALESTINIANS/FATALITIES/byvrxlqeqve/</a></strong></p>]]></description>
+  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/kiyada2025lives.webp" length="19116" type="image/webp"/>
+  <dc:creator>Sudev Kiyada, Simon Scarr, Nidal al-Mughrabi</dc:creator>
+  <category>conflict</category><category>death</category><category>history</category><category>journalism</category><category>people</category><category>storytelling</category><category>violence</category>
+</item>
+
+<item>
+  <title>Mapping the Massacres</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:oct7map2023mapping</link>
+  <pubDate>Tue, 06 Oct 2026 07:02:59 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:oct7map2023mapping</guid>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:oct7map2023mapping"><img src="https://infovis.fh-potsdam.de/atlas/images/oct7map2023mapping.webp" alt="Mapping the Massacres"/></a></p>
+<p>2023</p>
+<blockquote>On the morning of October 7, 2023, Hamas led a simultaneous wave of assaults on Israeli civilian communities and military posts. The dawn attack began when Hamas launched over 5,000 rockets from Gaza into Israel, then used these strategic barrages as cover to breach the border. In this massive surprise onslaught on southern Israel, Hamas terrorists committed unfathomable atrocities, including widespread sexual violence against women and the savage murder of innocents, such as the Bibas brothers—a baby and toddler brutally strangled by hand after taken hostage—that have reverberated globally as a testament to the terrorists' depravity.<br/>The attacks claimed the…</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:conflict">#conflict</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:death">#death</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:mapping">#mapping</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:memory">#memory</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:people">#people</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:violence">#violence</a></p>
+<p><strong><a href="https://oct7map.com">https://oct7map.com</a></strong></p>]]></description>
+  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/oct7map2023mapping.webp" length="20722" type="image/webp"/>
+  <category>conflict</category><category>death</category><category>mapping</category><category>memory</category><category>people</category><category>violence</category>
+</item>
+
+<item>
+  <title>Hamas’s October 7 Attack: Visualizing the Data</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:byman2023hamas</link>
+  <pubDate>Tue, 06 Oct 2026 07:02:20 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:byman2023hamas</guid>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:byman2023hamas"><img src="https://infovis.fh-potsdam.de/atlas/images/byman2023hamas.webp" alt="Hamas’s October 7 Attack: Visualizing the Data"/></a></p>
+<p>Daniel Byman, Riley McCabe, Alexander Palmer, Catrina Doxsee, Mackenzie Holtz, Delaney Duff</p>
+<p>Center for Strategic &amp; International Studies, 2023</p>
+<blockquote>The Hamas terrorist attack on Israel on October 7, 2023, will go down as one of the worst terrorist attacks in history. Recognizing its impact, however, involves understanding the many dimensions of the attack, its consequences for a small state like Israel and a small area like the Gaza Strip, and its global ramifications.<br/>In this commentary, CSIS researchers in the Transnational Threats Project present 10 figures to illustrate different dimensions of the attack. These include comparisons of the attack’s fatalities and the hostages taken with other such terrorist operations in other countries, comparisons between October 7 and past attacks…</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:conflict">#conflict</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:death">#death</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:history">#history</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:violence">#violence</a></p>
+<p><strong><a href="https://www.csis.org/analysis/hamass-october-7-attack-visualizing-data">https://www.csis.org/analysis/hamass-october-7-attack-visualizing-data</a></strong></p>]]></description>
+  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/byman2023hamas.webp" length="105206" type="image/webp"/>
+  <dc:creator>Daniel Byman, Riley McCabe, Alexander Palmer, Catrina Doxsee, Mackenzie Holtz, Delaney Duff</dc:creator>
+  <category>conflict</category><category>death</category><category>history</category><category>violence</category>
+</item>
+
+<item>
+  <title>The Stories Behind a Line</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:fragapane2017stories</link>
+  <pubDate>Sun, 04 Oct 2026 15:28:24 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:fragapane2017stories</guid>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:fragapane2017stories"><img src="https://infovis.fh-potsdam.de/atlas/images/fragapane2017stories.webp" alt="The Stories Behind a Line"/></a></p>
+<p>Federica Fragapane, Alex Piacentini</p>
+<p>2017</p>
+<blockquote>«The Stories Behind a Line» is a visual narrative of six asylum seekers' routes. They travelled from their hometown to Italy. This project wants to tell their stories through the data that shaped their personal travelling line.</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:mapping">#mapping</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:migration">#migration</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:personal">#personal</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:time">#time</a></p>
+<p><strong><a href="http://www.storiesbehindaline.com">http://www.storiesbehindaline.com</a></strong></p>]]></description>
+  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/fragapane2017stories.webp" length="32978" type="image/webp"/>
+  <dc:creator>Federica Fragapane, Alex Piacentini</dc:creator>
+  <category>mapping</category><category>migration</category><category>personal</category><category>time</category>
+</item>
+
+<item>
+  <title>Iran protests</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:fragapane2022iran</link>
+  <pubDate>Sun, 04 Oct 2026 15:28:17 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:fragapane2022iran</guid>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:fragapane2022iran"><img src="https://infovis.fh-potsdam.de/atlas/images/fragapane2022iran.webp" alt="Iran protests"/></a></p>
+<p>Federica Fragapane</p>
+<p>Behance, 2022</p>
+<blockquote>A periodical update on the people killed since the beginning of protests following the murder of Mahsa Amini in Iran.<br/>At least 133 people have died since the beginning of protests in Iran. The strength and the courage of the people, the women, who are fighting for their rights are hard to describe. Looking a friend's stories I saw how important is at least to share our support, to help keep the spotlight on their protest. My admiration and - as a woman - my gratitude to them are infinite.</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:advocacy">#advocacy</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:death">#death</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:design">#design</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:feminism">#feminism</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:illustration">#illustration</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:violence">#violence</a></p>
+<p><strong><a href="https://www.behance.net/gallery/154164323/Iran-protests">https://www.behance.net/gallery/154164323/Iran-protests</a></strong></p>]]></description>
+  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/fragapane2022iran.webp" length="30110" type="image/webp"/>
+  <dc:creator>Federica Fragapane</dc:creator>
+  <category>advocacy</category><category>death</category><category>design</category><category>feminism</category><category>illustration</category><category>violence</category>
+</item>
+
+<item>
+  <title>The Iranian Internet</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:pourkazemi2009iranian</link>
+  <pubDate>Sun, 04 Oct 2026 15:28:09 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:pourkazemi2009iranian</guid>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:pourkazemi2009iranian"><img src="https://infovis.fh-potsdam.de/atlas/images/pourkazemi2009iranian.webp" alt="The Iranian Internet"/></a></p>
+<p>Maral Pourkazemi</p>
+<p>Master's thesis, FH Potsdam, 2009</p>
+<blockquote>Diving into the heart of internet censorship in Iran, this project paints a picture of how Iranians navigate the digital world under watchful eyes. It explores the concept of the 'Halal' Internet, showcasing the ways people circumvent censorship to access and share information. The work also spotlights the Iranian blogosphere, accidental activists, and the state's surveillance machine, highlighting the ongoing fight for information freedom.<br/>Infusing traditional Iranian aesthetics—like architecture and calligraphy—into its visual language, the project connects Iran's rich heritage with its contemporary digital struggles.<br/>Born from the 2009 election's fallout, where the internet first proved its mettle as a…</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:advocacy">#advocacy</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:design">#design</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:illustration">#illustration</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:media">#media</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:surveillance">#surveillance</a></p>
+<p><strong><a href="https://www.thisismaral.com/projects/the-iranian-internet-between-freedom-isolation">https://www.thisismaral.com/projects/the-iranian-internet-between-freedom-isolation</a></strong></p>]]></description>
+  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/pourkazemi2009iranian.webp" length="47612" type="image/webp"/>
+  <dc:creator>Maral Pourkazemi</dc:creator>
+  <category>advocacy</category><category>design</category><category>illustration</category><category>media</category><category>surveillance</category>
+</item>
+
+<item>
+  <title>The Five Design-Sheet (FdS) approach for Sketching Information Visualization Designs</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:roberts2011five</link>
+  <pubDate>Sun, 04 Oct 2026 12:57:04 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:roberts2011five</guid>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:roberts2011five"><img src="https://infovis.fh-potsdam.de/atlas/images/roberts2011five.webp" alt="The Five Design-Sheet (FdS) approach for Sketching Information Visualization Designs"/></a></p>
+<p>Jonathan C. Roberts</p>
+<p>Eurographics 2011 - Education Papers, The Eurographics Association, 2011</p>
+<blockquote>There are many challenges for a developer when creating an information visualization tool of some data for a client. In particular students, learners and in fact any designer trying to apply the skills of information visualization often find it difficult to understand what, how and when to do various aspects of the ideation. They need to interact with clients, understand their requirements, design some solutions, implement and evaluate them. Thus, they need a process to follow. Taking inspiration from product design, we present the Five design-Sheet approach. The FdS methodology provides a clear set of stages and a simple approach…</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:design">#design</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:education">#education</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:sketching">#sketching</a></p>
+<p><strong><a href="https://doi.org/10.2312/EG2011/education/029-036">https://doi.org/10.2312/EG2011/education/029-036</a></strong></p>]]></description>
+  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/roberts2011five.webp" length="30758" type="image/webp"/>
+  <dc:creator>Jonathan C. Roberts</dc:creator>
+  <category>design</category><category>education</category><category>sketching</category>
+</item>
+
+<item>
+  <title>Data as Delight: Eating data</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:mueller2021data</link>
+  <pubDate>Fri, 02 Oct 2026 13:38:30 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:mueller2021data</guid>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:mueller2021data"><img src="https://infovis.fh-potsdam.de/atlas/images/mueller2021data.webp" alt="Data as Delight: Eating data"/></a></p>
+<p>Florian "Floyd" Mueller, Tim Dwyer, Sarah Goodwin, Kim Marriott, Jialin Deng, Han D. Phan, Jionghao Lin, Kun-Ting Chen, Yan Wang, Rohit Ashok Khot</p>
+<p>Proceedings of the 2021 CHI Conference on Human Factors in Computing Systems, 1–14, ACM, 2021</p>
+<blockquote>The HCI community has a rich history of finding new ways to engage people with data beyond the screen. With our work, we aim to expand the scope of how interaction design can engage people, arguing that “eating data” has the potential to allow people to experience “data as delight”. With reference to prior work and our design research findings, we discuss the advantages and the challenges of this approach to integrating data and food. We then identify four themes to guide the design of engagements with data through food: food form, food commensality, food ephemerality, and emotional response to…</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:communication">#communication</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:emotion">#emotion</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:food">#food</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:participation">#participation</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:physicalization">#physicalization</a></p>
+<p><strong><a href="https://doi.org/10.1145/3411764.3445218">https://doi.org/10.1145/3411764.3445218</a></strong></p>]]></description>
+  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/mueller2021data.webp" length="16504" type="image/webp"/>
+  <dc:creator>Florian &quot;Floyd&quot; Mueller, Tim Dwyer, Sarah Goodwin, Kim Marriott, Jialin Deng, Han D. Phan, Jionghao Lin, Kun-Ting Chen, Yan Wang, Rohit Ashok Khot</dc:creator>
+  <category>communication</category><category>emotion</category><category>food</category><category>participation</category><category>physicalization</category>
+</item>
+
+<item>
+  <title>ArtLinks: fostering social awareness and reflection in museums</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:cosley2008artlinks</link>
+  <pubDate>Fri, 02 Oct 2026 13:23:26 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:cosley2008artlinks</guid>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:cosley2008artlinks"><img src="https://infovis.fh-potsdam.de/atlas/images/cosley2008artlinks.webp" alt="ArtLinks: fostering social awareness and reflection in museums"/></a></p>
+<p>Dan Cosley, Joel Lewenstein, Andrew Herman, Jenna Holloway, Jonathan Baxter, Saeko Nomura, Kirsten Boehner, Geri Gay</p>
+<p>Proceedings of the SIGCHI Conference on Human Factors in Computing Systems, 403–412, ACM, 2008</p>
+<blockquote>Technologies in museums often support learning goals, providing information about exhibits. However, museum visitors also desire meaningful experiences and enjoy the social aspects of museum-going, values ignored by most museum technologies. We present ArtLinks, a visualization with three goals: helping visitors make connections to exhibits and other visitors by highlighting those visitors who share their thoughts; encouraging visitors' reflection on the social and liminal aspects of museum-going and their expectations of technology in museums; and doing this with transparency, aligning aesthetically pleasing elements of the design with the goals of connection and reflection. Deploying ArtLinks revealed that people have strong…</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:art">#art</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:exhibition">#exhibition</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:interpretation">#interpretation</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:museums">#museums</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:participation">#participation</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:social">#social</a></p>
+<p><strong><a href="https://doi.org/10.1145/1357054.1357121">https://doi.org/10.1145/1357054.1357121</a></strong></p>]]></description>
+  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/cosley2008artlinks.webp" length="38526" type="image/webp"/>
+  <dc:creator>Dan Cosley, Joel Lewenstein, Andrew Herman, Jenna Holloway, Jonathan Baxter, Saeko Nomura, Kirsten Boehner, Geri Gay</dc:creator>
+  <category>art</category><category>exhibition</category><category>interpretation</category><category>museums</category><category>participation</category><category>social</category>
+</item>
+
+<item>
+  <title>The Impact of Uncertainty Visualization on Trust in Thematic Maps</title>
+  <link>https://infovis.fh-potsdam.de/atlas/#i:srivastava2026impact</link>
+  <pubDate>Fri, 02 Oct 2026 05:17:19 GMT</pubDate>
+  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:srivastava2026impact</guid>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:srivastava2026impact"><img src="https://infovis.fh-potsdam.de/atlas/images/srivastava2026impact.webp" alt="The Impact of Uncertainty Visualization on Trust in Thematic Maps"/></a></p>
+<p>Varun Srivastava, Fan Lei, Alan MacEachren, Ross Maciejewski</p>
+<p>Proceedings of the 2026 CHI Conference on Human Factors in Computing Systems, 1–14, ACM, 2026</p>
+<blockquote>Thematic maps are widely used to communicate spatial patterns to non-expert audiences. Although uncertainty is inherent in thematic map data, it is rarely visualized, raising questions about how its inclusion affects trust. Prior work offers mixed perspectives: some argue that uncertainty fosters trust through transparency, while others suggest it may reduce trust by introducing confusion. Yet few empirical studies explicitly measure trust in thematic maps. We conducted a between-subjects experiment (N = 161) to evaluate how visualizing uncertainty at varying levels (low, medium, high) influences trust. We find that uncertainty visualization generally reduces trust, with greater reductions observed as uncertainty…</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:evaluation">#evaluation</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:mapping">#mapping</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:trust">#trust</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:uncertainty">#uncertainty</a></p>
+<p><strong><a href="https://doi.org/10.1145/3772318.3790743">https://doi.org/10.1145/3772318.3790743</a></strong></p>]]></description>
+  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/srivastava2026impact.webp" length="50104" type="image/webp"/>
+  <dc:creator>Varun Srivastava, Fan Lei, Alan MacEachren, Ross Maciejewski</dc:creator>
+  <category>evaluation</category><category>mapping</category><category>trust</category><category>uncertainty</category>
+</item>
 
 <item>
   <title>Disclose to Tell: a Data Design Framework for Alternative Narratives</title>
@@ -68,10 +506,10 @@
   <description><![CDATA[<p>William L Allen</p>
 <p>New Media &amp; Society, 146144482110193, 2021</p>
 <blockquote>What visual features characterize online migration data visualizations, and what do they suggest for the politics of representing migration and informing public attitudes? Audiences increasingly encounter quantitative information through visualization, especially in digital environments. Yet visualizations have political dimensions that manifest themselves through “conventions,” or shared symbols and practices conveying meaning. Using content analysis, I identify patterns of representation in a sample of 277 migration data visualizations scraped from Google Images. I find evidence of several conventions including appeals to objectivity and traceability as well as perspectives and units of analysis centered on states—particularly higher income migrant destinations. Then, by…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:media">#media</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:migration">#migration</a></p>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:media">#media</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:migration">#migration</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:politics">#politics</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:reception">#reception</a></p>
 <p><strong><a href="https://doi.org/10.1177/14614448211019300">https://doi.org/10.1177/14614448211019300</a></strong></p>]]></description>
   <dc:creator>William L Allen</dc:creator>
-  <category>media</category><category>migration</category>
+  <category>media</category><category>migration</category><category>politics</category><category>reception</category>
 </item>
 
 <item>
@@ -121,11 +559,11 @@
 </item>
 
 <item>
-  <title>Leaflet</title>
+  <title>Leaflet: an open-source JavaScript library for mobile-friendly interactive maps</title>
   <link>https://infovis.fh-potsdam.de/atlas/#i:agafonkin2011leaflet</link>
   <pubDate>Tue, 29 Sep 2026 11:37:57 GMT</pubDate>
   <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:agafonkin2011leaflet</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:agafonkin2011leaflet"><img src="https://infovis.fh-potsdam.de/atlas/images/agafonkin2011leaflet.webp" alt="Leaflet"/></a></p>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:agafonkin2011leaflet"><img src="https://infovis.fh-potsdam.de/atlas/images/agafonkin2011leaflet.webp" alt="Leaflet: an open-source JavaScript library for mobile-friendly interactive maps"/></a></p>
 <p>Volodymyr Agafonkin</p>
 <p>2011</p>
 <blockquote>Leaflet is the leading open-source JavaScript library for mobile-friendly interactive maps. Weighing just about 42 KB of JS, it has all the mapping features most developers ever need. Leaflet is designed with simplicity, performance and usability in mind. It works efficiently across all major desktop and mobile platforms, can be extended with lots of plugins, has a beautiful, easy to use and well-documented API and a simple, readable source code that is a joy to contribute to.</blockquote>
@@ -193,11 +631,11 @@
 <p>Lucas LaRochelle, others</p>
 <p>2017</p>
 <blockquote>Queering the Map is a community generated counter-mapping platform for digitally archiving LGBTQ2IA+ experience in relation to physical space.<br/>The platform provides an interface to collaboratively record the cartography of queer life—from park benches to the middle of the ocean—in order to preserve our histories and unfolding realities, which continue to be invalidated, contested, and erased. From collective action to stories of coming out, encounters with violence to moments of rapturous love, Queering the Map functions as a living archive of queer life.<br/>Through mapping LGBTQ2IA+ experience in its intersectional permutations, the project works to generate affinities across difference and…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:cities">#cities</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:inclusion">#inclusion</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:mapping">#mapping</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:personal">#personal</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:storytelling">#storytelling</a></p>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:cities">#cities</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:community">#community</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:inclusion">#inclusion</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:mapping">#mapping</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:participation">#participation</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:personal">#personal</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:storytelling">#storytelling</a></p>
 <p><strong><a href="https://www.queeringthemap.com">https://www.queeringthemap.com</a></strong></p>]]></description>
   <enclosure url="https://infovis.fh-potsdam.de/atlas/images/larochelle2017queering.webp" length="80938" type="image/webp"/>
   <dc:creator>Lucas LaRochelle, others</dc:creator>
-  <category>cities</category><category>inclusion</category><category>mapping</category><category>personal</category><category>storytelling</category>
+  <category>cities</category><category>community</category><category>inclusion</category><category>mapping</category><category>participation</category><category>personal</category><category>storytelling</category>
 </item>
 
 <item>
@@ -209,11 +647,11 @@
 <p>Emma Kirby, Ash Watson, Brendan Churchill, Brady Robards, Lucas LaRochelle</p>
 <p>Media, Culture &amp; Society, 43(6), 1043–1060, 2021</p>
 <blockquote>The rise of crowdsourced and participatory digital platforms which aim to make visible the experiences of otherwise marginalised people are significant within the broader landscape of digitally mediated community spaces. One example of such media is Queering the Map, a digital storymapping platform where users anonymously pin ‘queer moments’ and memories to places. While the mediation of affect and intimacy in digital spaces among queer people is increasingly attended to in scholarly work, the cartographic and archival remains hitherto underexplored. Drawing on an analysis of almost 2000 micro-stories geolocated to Australia, in this article we explore various aspects of story…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:cities">#cities</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:inclusion">#inclusion</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:mapping">#mapping</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:media">#media</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:personal">#personal</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:storytelling">#storytelling</a></p>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:cities">#cities</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:community">#community</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:inclusion">#inclusion</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:mapping">#mapping</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:media">#media</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:participation">#participation</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:personal">#personal</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:storytelling">#storytelling</a></p>
 <p><strong><a href="https://doi.org/10.1177/0163443720986005">https://doi.org/10.1177/0163443720986005</a></strong></p>]]></description>
   <enclosure url="https://infovis.fh-potsdam.de/atlas/images/kirby2021queering.webp" length="25110" type="image/webp"/>
   <dc:creator>Emma Kirby, Ash Watson, Brendan Churchill, Brady Robards, Lucas LaRochelle</dc:creator>
-  <category>cities</category><category>inclusion</category><category>mapping</category><category>media</category><category>personal</category><category>storytelling</category>
+  <category>cities</category><category>community</category><category>inclusion</category><category>mapping</category><category>media</category><category>participation</category><category>personal</category><category>storytelling</category>
 </item>
 
 <item>
@@ -298,7 +736,7 @@
   <pubDate>Sun, 27 Sep 2026 11:16:13 GMT</pubDate>
   <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:dignazio2018creative</guid>
   <description><![CDATA[<p>Catherine D'Ignazio, Rahul Bhargava</p>
-<p>DHQ: Digital Humanities Quarterly, 12(4), 2018</p>
+<p>Digital Humanities Quarterly, 12(4), 2018</p>
 <blockquote>Data visualization has rapidly become a standard approach to interrogating and understanding the world around us in domains that extend beyond the technical and scientific to arts, communications and services. In business settings the Data Scientist has become a recognized and valued role [Davenport and Patil 2012]. Journalism has re-oriented itself around data-driven storytelling as a potential saviour for an industry in peril [Howard 2014]. Governments are moving to more data-driven decision making, publishing open data portals and pondering visualization as an opportunity for citizen participation [Gurstein 2011]. This journal itself has numerous examples that use visualization tools and techniques…</blockquote>
 <p><a href="https://infovis.fh-potsdam.de/atlas/#t:education">#education</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:literacy">#literacy</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:storytelling">#storytelling</a></p>
 <p><strong><a href="https://doi.org/10.63744/fcx6v7pngj22">https://doi.org/10.63744/fcx6v7pngj22</a></strong></p>]]></description>
@@ -329,7 +767,7 @@
   <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:drucker2022heterochronologies</guid>
   <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:drucker2022heterochronologies"><img src="https://infovis.fh-potsdam.de/atlas/images/drucker2022heterochronologies.webp" alt="Heterochronologies: a platform for correlation and research in temporal graphics"/></a></p>
 <p>Johanna Drucker, Peter Polack, Pietro Santachiara</p>
-<p>DHQ: digital humanities quarterly, 16(3), 2022</p>
+<p>Digital Humanities Quarterly, 16(3), 2022</p>
 <blockquote>The difficulty of integrating the data, metadata, and classification schemes produced across a wide geographic, historical, and cultural variety of institutional sites and practices was a major impetus for the creation of Linked Data (LD). The promise was to make diverse sets of data interoperable through subscription to an array of standardizations while leaving the original data intact. These operational requirements enable interoperability at the expense of specificity, and require considerable resources for implementation. While LD supports connection and access across disparate data sets, it is not focused on the intellectual issues that have to do with enabling the correlation…</blockquote>
 <p><a href="https://infovis.fh-potsdam.de/atlas/#t:data">#data</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:epistemology">#epistemology</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:history">#history</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:humanities">#humanities</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:time">#time</a></p>
 <p><strong><a href="https://doi.org/https://doi.org/10.63744/fbef4kdhtdq8">https://doi.org/https://doi.org/10.63744/fbef4kdhtdq8</a></strong></p>]]></description>
@@ -343,7 +781,7 @@
   <link>https://infovis.fh-potsdam.de/atlas/#i:syeda2020design</link>
   <pubDate>Sun, 27 Sep 2026 00:00:00 GMT</pubDate>
   <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:syeda2020design</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:syeda2020design"><img src="https://infovis.fh-potsdam.de/atlas/images/syeda2020design.webp" alt="Design Study "Lite" Methodology: Expediting Design Studies and Enabling the Synergy of Visualization Pedagogy and Social Good"/></a></p>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:syeda2020design"><img src="https://infovis.fh-potsdam.de/atlas/images/syeda2020design.webp" alt="Design Study &#34;Lite&#34; Methodology: Expediting Design Studies and Enabling the Synergy of Visualization Pedagogy and Social Good"/></a></p>
 <p>Uzma H Syeda, Prasanth Murali, Lisa Roe, Becca Berkey, Michelle Borkin</p>
 <p>Proceedings of the 2020 CHI Conference on Human Factors in Computing Systems, 2020</p>
 <blockquote>Design studies are frequently used to conduct problem-driven visualization research by working with real-world domain experts. In visualization pedagogy, design studies are often introduced but rarely practiced due to their large time requirements. This limits students to a classroom curriculum, often involving projects that may not have implications beyond the classroom. Thus we present the Design Study "Lite" Methodology, a novel framework for implementing design studies with novice students in 14 weeks. We utilized the Design Study "Lite" Methodology in conjunction with Service-Learning to teach five Data Visualization courses and demonstrate that it benefits not only the students but also…</blockquote>
@@ -377,11 +815,11 @@
 <p>Alberto Cairo</p>
 <p>University of Miami and Knight Foundation, 2026</p>
 <blockquote>A free repository of knowledge about information design, data visualization, and data literacy</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:education">#education</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:video">#video</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:www">#www</a></p>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:education">#education</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:literacy">#literacy</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:video">#video</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:www">#www</a></p>
 <p><strong><a href="https://openvisualizationacademy.org">https://openvisualizationacademy.org</a></strong></p>]]></description>
   <enclosure url="https://infovis.fh-potsdam.de/atlas/images/cairo2026open.webp" length="99924" type="image/webp"/>
   <dc:creator>Alberto Cairo</dc:creator>
-  <category>education</category><category>video</category><category>www</category>
+  <category>education</category><category>literacy</category><category>video</category><category>www</category>
 </item>
 
 <item>
@@ -441,11 +879,11 @@
 <p>Phoebe Weston, Ana Lucía González Paz, Prina Shah, Antonio Voce</p>
 <p>The Guardian, 2025</p>
 <blockquote>Every spring and autumn, billions of birds set off on epic journeys across the planet. Here are the flight paths of 45 species.<br/>They are guided by the shift in seasons, as insects and plants disappear in one region and flourish in another — you can see how they follow the surge of green new life across the planet…<br/>They can travel for weeks in search of gentler climates and longer daylight hours, giving them more time to forage and feed chicks.</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:animation">#animation</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:climate">#climate</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:earth">#earth</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:environment">#environment</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:illustration">#illustration</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:journalism">#journalism</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:mapping">#mapping</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:science">#science</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:storytelling">#storytelling</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:time">#time</a></p>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:animation">#animation</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:climate">#climate</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:earth">#earth</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:ecology">#ecology</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:environment">#environment</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:illustration">#illustration</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:journalism">#journalism</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:mapping">#mapping</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:science">#science</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:storytelling">#storytelling</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:time">#time</a></p>
 <p><strong><a href="https://www.theguardian.com/environment/ng-interactive/2025/oct/16/bird-migration-is-changing-what-does-this-reveal-about-our-planet-visualised-aoe">https://www.theguardian.com/environment/ng-interactive/2025/oct/16/bird-migration-is-changing-what-does-this-reveal-about-our-planet-visualised-aoe</a></strong></p>]]></description>
   <enclosure url="https://infovis.fh-potsdam.de/atlas/images/weston2025bird.webp" length="110932" type="image/webp"/>
   <dc:creator>Phoebe Weston, Ana Lucía González Paz, Prina Shah, Antonio Voce</dc:creator>
-  <category>animation</category><category>climate</category><category>earth</category><category>environment</category><category>illustration</category><category>journalism</category><category>mapping</category><category>science</category><category>storytelling</category><category>time</category>
+  <category>animation</category><category>climate</category><category>earth</category><category>ecology</category><category>environment</category><category>illustration</category><category>journalism</category><category>mapping</category><category>science</category><category>storytelling</category><category>time</category>
 </item>
 
 <item>
@@ -487,11 +925,11 @@
 <p>Moritz Stefaner</p>
 <p>SPUN (Society for the Protection of Underground Networks), 2026</p>
 <blockquote>This map shows the predicted density of underground networks created by arbuscular mycorrhizal fungi. These networks form one of Earth’s circulatory systems, moving massive amounts of carbon, nutrients, and water across plant communities.</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:earth">#earth</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:environment">#environment</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:mapping">#mapping</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:networks">#networks</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:science">#science</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:storytelling">#storytelling</a></p>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:earth">#earth</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:ecology">#ecology</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:environment">#environment</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:infrastructure">#infrastructure</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:mapping">#mapping</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:networks">#networks</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:science">#science</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:storytelling">#storytelling</a></p>
 <p><strong><a href="https://a-hidden-infrastructure.spun.earth/map">https://a-hidden-infrastructure.spun.earth/map</a></strong></p>]]></description>
   <enclosure url="https://infovis.fh-potsdam.de/atlas/images/stefaner2026hidden.webp" length="195318" type="image/webp"/>
   <dc:creator>Moritz Stefaner</dc:creator>
-  <category>earth</category><category>environment</category><category>mapping</category><category>networks</category><category>science</category><category>storytelling</category>
+  <category>earth</category><category>ecology</category><category>environment</category><category>infrastructure</category><category>mapping</category><category>networks</category><category>science</category><category>storytelling</category>
 </item>
 
 <item>
@@ -547,7 +985,7 @@
   <link>https://infovis.fh-potsdam.de/atlas/#i:conlen2018beginners</link>
   <pubDate>Mon, 13 Jul 2026 00:00:00 GMT</pubDate>
   <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:conlen2018beginners</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:conlen2018beginners"><img src="https://infovis.fh-potsdam.de/atlas/images/conlen2018beginners.webp" alt="The Beginner's Guide to Dimensionality Reduction: Explore the methods that data scientists use to visualize high-dimensional data"/></a></p>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:conlen2018beginners"><img src="https://infovis.fh-potsdam.de/atlas/images/conlen2018beginners.webp" alt="The Beginner&#39;s Guide to Dimensionality Reduction: Explore the methods that data scientists use to visualize high-dimensional data"/></a></p>
 <p>Matthew Conlen, Fred Hohman</p>
 <p>Workshop on Visualization for AI Explainability (VISxAI) at IEEE VIS, 2018</p>
 <blockquote>Dimensionality reduction is a powerful technique used by data scientists to look for hidden structure in data. The method is useful in a number of domains, for example document categorization, protein disorder prediction, and machine learning model debugging.<br/>The results of a dimensionality reduction algorithm can be visualized to reveal patterns and clusters of similar or dissimilar data. Even though the data is displayed in only two or three dimensions, structures present in higher dimensions are maintained, at least roughly.<br/>The technique is available in many applications, for example Google’s Embedding Projector let’s you view high-dimensional datasets embedded in two…</blockquote>
@@ -583,11 +1021,11 @@
 <p>Paul Cummins, Tom Piper</p>
 <p>Tower of London, England, 2014</p>
 <blockquote>The major art installation Blood Swept Lands and Seas of Red at the Tower of London marked one hundred years since the first full day of Britain's involvement in the First World War. Created by artists Paul Cummins and Tom Piper, 888,246 ceramic poppies progressively filled the Tower's famous moat between July and November 2014. 21,688 people volunteered to install the poppies. Each poppy represented a British military fatality during the war.<br/>The poppies encircled the Tower, creating not only a spectacular display visible from all around the Tower, but also a location for personal reflection. The scale of the…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:art">#art</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:conflict">#conflict</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:emotion">#emotion</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:history">#history</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:physicalization">#physicalization</a></p>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:art">#art</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:conflict">#conflict</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:death">#death</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:emotion">#emotion</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:history">#history</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:physicalization">#physicalization</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:violence">#violence</a></p>
 <p><strong><a href="https://www.hrp.org.uk/tower-of-london/history-and-stories/tower-of-london-remembers/">https://www.hrp.org.uk/tower-of-london/history-and-stories/tower-of-london-remembers/</a></strong></p>]]></description>
   <enclosure url="https://infovis.fh-potsdam.de/atlas/images/cummins2014blood.webp" length="170070" type="image/webp"/>
   <dc:creator>Paul Cummins, Tom Piper</dc:creator>
-  <category>art</category><category>conflict</category><category>emotion</category><category>history</category><category>physicalization</category>
+  <category>art</category><category>conflict</category><category>death</category><category>emotion</category><category>history</category><category>physicalization</category><category>violence</category>
 </item>
 
 <item>
@@ -647,11 +1085,11 @@
 <p>Moritz Stefaner, Drew Hemment</p>
 <p>Future Everything and BSC project for EUPORIAS, 2016</p>
 <blockquote>The natural environment and human health, infrastructure, food security, energy production and access to fresh water are all vulnerable to variations in climate, and this hazard will increase as climate changes. Access to credible seasonal forecasts has the potential to improve the resilience of society to climate variability and change. Climate change is discussed in terms of trends that can seem remote, but it takes place through weather events with real and immediate impact and increasing volatility. To be more able to deal with such variability means we are more able to cope with climate change.<br/>Project Ukko is an…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:climate">#climate</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:ecology">#ecology</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:economics">#economics</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:energy">#energy</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:environment">#environment</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:futures">#futures</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:mapping">#mapping</a></p>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:climate">#climate</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:economics">#economics</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:energy">#energy</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:environment">#environment</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:futures">#futures</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:mapping">#mapping</a></p>
 <p><strong><a href="https://project-ukko.net">https://project-ukko.net</a></strong></p>]]></description>
   <enclosure url="https://infovis.fh-potsdam.de/atlas/images/stefaner2016project.webp" length="22118" type="image/webp"/>
   <dc:creator>Moritz Stefaner, Drew Hemment</dc:creator>
-  <category>climate</category><category>ecology</category><category>economics</category><category>energy</category><category>environment</category><category>futures</category><category>mapping</category>
+  <category>climate</category><category>economics</category><category>energy</category><category>environment</category><category>futures</category><category>mapping</category>
 </item>
 
 <item>
@@ -756,10 +1194,10 @@
   <description><![CDATA[<p>Jessica Hullman, Eytan Adar, Priti Shah</p>
 <p>Proceedings of the SIGCHI conference on human factors in computing systems, 1461–1470, 2011</p>
 <blockquote>Social visualization systems have emerged to support collective intelligence-driven analysis of a growing influx of open data. As with many other online systems, social signals (e.g., forums, polls) are commonly integrated to drive use. Unfortunately, the same social features that can provide rapid, high-accuracy analysis are coupled with the pitfalls of any social system. Through an experiment involving over 300 subjects, we address how social information signals (social proof) affect quantitative judgments in the context of graphical perception. We identify how unbiased social signals lead to fewer errors over non-social settings and conversely, how biased signals lead to more errors.…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:bias">#bias</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:interpretation">#interpretation</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:perception">#perception</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:social">#social</a></p>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:bias">#bias</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:evaluation">#evaluation</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:interpretation">#interpretation</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:perception">#perception</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:social">#social</a></p>
 <p><strong><a href="https://doi.org/10.1145/1978942.1979157">https://doi.org/10.1145/1978942.1979157</a></strong></p>]]></description>
   <dc:creator>Jessica Hullman, Eytan Adar, Priti Shah</dc:creator>
-  <category>bias</category><category>interpretation</category><category>perception</category><category>social</category>
+  <category>bias</category><category>evaluation</category><category>interpretation</category><category>perception</category><category>social</category>
 </item>
 
 <item>
@@ -803,11 +1241,11 @@
 <p>Ed Hawkins</p>
 <p>National Centre for Atmospheric Science and University of Reading, 2016</p>
 <blockquote>The visualisation demonstrates how global temperatures have changed over the past 170 years (see below). We have tried to tell a story with the data, rather than simply presenting it in a typical static line graph. I think one of the benefits of having the spiral animation approach is that it draws people into the visualisation.<br/>When we put the climate spiral online back in 2016, people watched it over and over again. One of the main reasons for this is the visual shock at the end.<br/>For the first part of the animation, global temperatures are gradually changing, with…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:advocacy">#advocacy</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:climate">#climate</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:communication">#communication</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:earth">#earth</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:time">#time</a></p>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:advocacy">#advocacy</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:animation">#animation</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:climate">#climate</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:communication">#communication</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:earth">#earth</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:time">#time</a></p>
 <p><strong><a href="https://ed-hawkins.github.io/climate-visuals/spirals.html">https://ed-hawkins.github.io/climate-visuals/spirals.html</a></strong></p>]]></description>
   <enclosure url="https://infovis.fh-potsdam.de/atlas/images/hawkins2016climate.webp" length="105106" type="image/webp"/>
   <dc:creator>Ed Hawkins</dc:creator>
-  <category>advocacy</category><category>climate</category><category>communication</category><category>earth</category><category>time</category>
+  <category>advocacy</category><category>animation</category><category>climate</category><category>communication</category><category>earth</category><category>time</category>
 </item>
 
 <item>
@@ -835,11 +1273,11 @@
 <p>Nicholas Felton</p>
 <p>2005</p>
 <blockquote>The original Annual Report was created to encapsulate the previous year and share its contours with friends and family. The document was designed hastily using sources available at the end of the year, including lists, photographs, a calendar, browser history and data from Last.fm.</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:data">#data</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:design">#design</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:personal">#personal</a></p>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:data">#data</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:design">#design</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:personal">#personal</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:time">#time</a></p>
 <p><strong><a href="http://feltron.com/FAR05.html">http://feltron.com/FAR05.html</a></strong></p>]]></description>
   <enclosure url="https://infovis.fh-potsdam.de/atlas/images/felton2005annual.webp" length="116304" type="image/webp"/>
   <dc:creator>Nicholas Felton</dc:creator>
-  <category>data</category><category>design</category><category>personal</category>
+  <category>data</category><category>design</category><category>personal</category><category>time</category>
 </item>
 
 <item>
@@ -911,7 +1349,7 @@
   <link>https://infovis.fh-potsdam.de/atlas/#i:roston2015whats</link>
   <pubDate>Wed, 10 Jun 2026 00:00:00 GMT</pubDate>
   <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:roston2015whats</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:roston2015whats"><img src="https://infovis.fh-potsdam.de/atlas/images/roston2015whats.webp" alt="What's Really Warming the World? Climate deniers blame natural factors; NASA data proves otherwise"/></a></p>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:roston2015whats"><img src="https://infovis.fh-potsdam.de/atlas/images/roston2015whats.webp" alt="What&#39;s Really Warming the World? Climate deniers blame natural factors; NASA data proves otherwise"/></a></p>
 <p>Eric Roston, Blacki Migliozzi</p>
 <p>Bloomberg, 2015</p>
 <blockquote>Skeptics of manmade climate change offer various natural causes to explain why the Earth has warmed 1.4 degrees Fahrenheit since 1880. But can these account for the planet's rising temperature? Scroll down to see how much different factors, both natural and industrial, contribute to global warming, based on findings from NASA's Goddard Institute for Space Studies.</blockquote>
@@ -975,15 +1413,15 @@
   <link>https://infovis.fh-potsdam.de/atlas/#i:minard1869napoleons</link>
   <pubDate>Tue, 09 Jun 2026 00:00:00 GMT</pubDate>
   <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:minard1869napoleons</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:minard1869napoleons"><img src="https://infovis.fh-potsdam.de/atlas/images/minard1869napoleons.webp" alt="Napoleon's March to Moscow: Figurative Map of the successive losses in men of the French Army in the Russian campaign 1812–1813"/></a></p>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:minard1869napoleons"><img src="https://infovis.fh-potsdam.de/atlas/images/minard1869napoleons.webp" alt="Napoleon&#39;s March to Moscow: Figurative Map of the successive losses in men of the French Army in the Russian campaign 1812–1813"/></a></p>
 <p>Charles Joseph Minard</p>
 <p>1869</p>
 <blockquote>The numbers of men present are represented by the widths of the colored zones at a rate of one millimeter for every ten thousand men; they are further written across the zones. The red designates the men who enter Russia, the black those who leave it. — The information which has served to draw up the map has been extracted from the works of M. M. Thiers, de Ségur, de Fezensac, de Chambray and the unpublished diary of Jacob, the pharmacist of the Army since October 28th.<br/>In order to better judge with the eye the diminution of the army,…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:conflict">#conflict</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:history">#history</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:mapping">#mapping</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:time">#time</a></p>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:conflict">#conflict</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:death">#death</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:history">#history</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:mapping">#mapping</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:time">#time</a></p>
 <p><strong><a href="https://en.wikipedia.org/wiki/Charles_Joseph_Minard#The_map_of_Napoleon&apos;s_Russian_campaign">https://en.wikipedia.org/wiki/Charles_Joseph_Minard#The_map_of_Napoleon's_Russian_campaign</a></strong></p>]]></description>
   <enclosure url="https://infovis.fh-potsdam.de/atlas/images/minard1869napoleons.webp" length="71346" type="image/webp"/>
   <dc:creator>Charles Joseph Minard</dc:creator>
-  <category>conflict</category><category>history</category><category>mapping</category><category>time</category>
+  <category>conflict</category><category>death</category><category>history</category><category>mapping</category><category>time</category>
 </item>
 
 <item>
@@ -1011,11 +1449,11 @@
 <p>Emma Willard</p>
 <p>1846</p>
 <blockquote>Those laws of mind by which not only the memory is assisted, but the intellect formed, have been regarded in this invention. The attempt to understand chronology by merely committing dates to memory, is not only painful, but it is as useless as to learn latitudes and longitudes without the study of maps. As in geography, the relation of any place to all other places is what is important to know; so in chronology, the relation which any given event bears to others constitutes the only useful knowledge. Whosever wishes, can here locate himself in any point of time, and…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:cognition">#cognition</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:education">#education</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:history">#history</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:time">#time</a></p>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:cognition">#cognition</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:education">#education</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:history">#history</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:memory">#memory</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:time">#time</a></p>
 <p><strong><a href="https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~315043~90083688:The-Temple-of-Time">https://www.davidrumsey.com/luna/servlet/detail/RUMSEY~8~1~315043~90083688:The-Temple-of-Time</a></strong></p>]]></description>
   <enclosure url="https://infovis.fh-potsdam.de/atlas/images/willard1846temple.webp" length="181288" type="image/webp"/>
   <dc:creator>Emma Willard</dc:creator>
-  <category>cognition</category><category>education</category><category>history</category><category>time</category>
+  <category>cognition</category><category>education</category><category>history</category><category>memory</category><category>time</category>
 </item>
 
 <item>
@@ -1058,12 +1496,12 @@
   <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:eames1977powers"><img src="https://infovis.fh-potsdam.de/atlas/images/eames1977powers.webp" alt="Powers of Ten: A Film Dealing with the Relative Size of Things in the Universe and the Effect of Adding Another Zero"/></a></p>
 <p>Charles Eames, Ray-Bernice Eames</p>
 <p>IBM and Pyramid Films, 1977</p>
-<blockquote>Powers of Ten takes us on an adventure in magnitudes. Starting at a picnic by the lakeside in Chicago, this famous film transports us to the outer edges of the universe. Every ten seconds we view the starting point from ten times farther out until our own galaxy is visible only as a speck of light among many others. Returning to Earth with breathtaking speed, we move inward- into the hand of the sleeping picnicker- with ten times more magnification every ten seconds. Our journey ends inside a proton of a carbon atom within a DNA molecule in a white…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:communication">#communication</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:earth">#earth</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:education">#education</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:epistemology">#epistemology</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:photography">#photography</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:science">#science</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:video">#video</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:zooming">#zooming</a></p>
+<blockquote>Powers of Ten takes us on an adventure in magnitudes. Starting at a picnic by the lakeside in Chicago, this famous film transports us to the outer edges of the universe. Every ten seconds we view the starting point from ten times farther out until our own galaxy is visible only as a speck of light among many others. Returning to Earth with breathtaking speed, we move inward – into the hand of the sleeping picnicker – with ten times more magnification every ten seconds. Our journey ends inside a proton of a carbon atom within a DNA molecule in…</blockquote>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:communication">#communication</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:earth">#earth</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:education">#education</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:epistemology">#epistemology</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:film">#film</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:photography">#photography</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:science">#science</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:video">#video</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:zooming">#zooming</a></p>
 <p><strong><a href="https://www.youtube.com/watch?v=0fKBhvDjuy0">https://www.youtube.com/watch?v=0fKBhvDjuy0</a></strong></p>]]></description>
   <enclosure url="https://infovis.fh-potsdam.de/atlas/images/eames1977powers.webp" length="128248" type="image/webp"/>
   <dc:creator>Charles Eames, Ray-Bernice Eames</dc:creator>
-  <category>communication</category><category>earth</category><category>education</category><category>epistemology</category><category>photography</category><category>science</category><category>video</category><category>zooming</category>
+  <category>communication</category><category>earth</category><category>education</category><category>epistemology</category><category>film</category><category>photography</category><category>science</category><category>video</category><category>zooming</category>
 </item>
 
 <item>
@@ -1075,11 +1513,11 @@
 <p>Mona Chalabi</p>
 <p>The Guardian, 2024</p>
 <blockquote>If Gaza's population of 2.2 million people were distilled into 100 characters, they would look something like this. Residents are a diverse crowd including Afro-Palestinians and Christians whose lives were already constrained before October 2023. Bombings and shootings by Israeli forces were frequent but the suffering was incomparable to the relentlessness of the recent campaign. Families could be seen relaxing on the seashore, farmers were able to sell their own produce and children (who make up 47% of Gaza's population and so are represented as 47 of these 100 characters) could learn at school.</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:conflict">#conflict</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:illustration">#illustration</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:journalism">#journalism</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:people">#people</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:violence">#violence</a></p>
+<p><a href="https://infovis.fh-potsdam.de/atlas/#t:conflict">#conflict</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:death">#death</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:illustration">#illustration</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:journalism">#journalism</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:people">#people</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:storytelling">#storytelling</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:violence">#violence</a></p>
 <p><strong><a href="https://www.theguardian.com/world/ng-interactive/2024/mar/11/gaza-population-visual-guide-deaths-displaced">https://www.theguardian.com/world/ng-interactive/2024/mar/11/gaza-population-visual-guide-deaths-displaced</a></strong></p>]]></description>
   <enclosure url="https://infovis.fh-potsdam.de/atlas/images/chalabi2024story.webp" length="129434" type="image/webp"/>
   <dc:creator>Mona Chalabi</dc:creator>
-  <category>conflict</category><category>illustration</category><category>journalism</category><category>people</category><category>violence</category>
+  <category>conflict</category><category>death</category><category>illustration</category><category>journalism</category><category>people</category><category>storytelling</category><category>violence</category>
 </item>
 
 <item>
@@ -1090,7 +1528,7 @@
   <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:buth2024superblockify"><img src="https://infovis.fh-potsdam.de/atlas/images/buth2024superblockify.webp" alt="superblockify: A Python Package for Automated Generation, Visualization, and Analysis of Potential Superblocks in Cities"/></a></p>
 <p>Carlson M. Büth, Anastassia Vybornova, Michael Szell</p>
 <p>Journal of Open Source Software, 9(100), 6798, 2024</p>
-<blockquote>superblockify is a Python package designed to assist in planning future Superblock imple- mentations by partitioning an urban street network into Superblock-like neighborhoods and providing tools for visualizing and analyzing these partition results. A Superblock is a set of adjacent urban blocks where vehicular through traffic is prevented or pacified, giving priority to people walking and cycling (Nieuwenhuijsen et al., 2024). The potential Superblock blueprints and descriptive statistics generated by superblockify can be used by urban planners as a first step in a data-driven planning pipeline for future urban transformations, or by urban data scientists as an efficient computational method…</blockquote>
+<blockquote>superblockify is a Python package designed to assist in planning future Superblock implementations by partitioning an urban street network into Superblock-like neighborhoods and providing tools for visualizing and analyzing these partition results. A Superblock is a set of adjacent urban blocks where vehicular through traffic is prevented or pacified, giving priority to people walking and cycling (Nieuwenhuijsen et al., 2024). The potential Superblock blueprints and descriptive statistics generated by superblockify can be used by urban planners as a first step in a data-driven planning pipeline for future urban transformations, or by urban data scientists as an efficient computational method to…</blockquote>
 <p><a href="https://infovis.fh-potsdam.de/atlas/#t:cities">#cities</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:cycling">#cycling</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:mapping">#mapping</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:mobility">#mobility</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:opensource">#opensource</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:planning">#planning</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:tool">#tool</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:walking">#walking</a></p>
 <p><strong><a href="https://superblockify.city">https://superblockify.city</a></strong></p>]]></description>
   <enclosure url="https://infovis.fh-potsdam.de/atlas/images/buth2024superblockify.webp" length="184464" type="image/webp"/>
@@ -1135,7 +1573,7 @@
   <link>https://infovis.fh-potsdam.de/atlas/#i:chalabi2020census</link>
   <pubDate>Tue, 28 Apr 2026 00:00:00 GMT</pubDate>
   <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:chalabi2020census</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:chalabi2020census"><img src="https://infovis.fh-potsdam.de/atlas/images/chalabi2020census.webp" alt="How the US census misses people of color – and why it's so harmful"/></a></p>
+  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:chalabi2020census"><img src="https://infovis.fh-potsdam.de/atlas/images/chalabi2020census.webp" alt="How the US census misses people of color – and why it&#39;s so harmful"/></a></p>
 <p>Mona Chalabi</p>
 <p>The Guardian, 2020</p>
 <blockquote>In the last census, 9% of black people in the US were missed, and those missing data points mean missing dollars</blockquote>
@@ -1144,448 +1582,6 @@
   <enclosure url="https://infovis.fh-potsdam.de/atlas/images/chalabi2020census.webp" length="40048" type="image/webp"/>
   <dc:creator>Mona Chalabi</dc:creator>
   <category>absence</category><category>data</category><category>illustration</category><category>journalism</category><category>politics</category><category>racism</category><category>sociology</category>
-</item>
-
-<item>
-  <title>Artificial Worldviews</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:albrecht2023artificial</link>
-  <pubDate>Wed, 22 Apr 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:albrecht2023artificial</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:albrecht2023artificial"><img src="https://infovis.fh-potsdam.de/atlas/images/albrecht2023artificial.webp" alt="Artificial Worldviews"/></a></p>
-<p>Kim Albrecht</p>
-<p>metaLAB (at) Harvard &amp; Berlin an Film University Babelsberg KONRAD WOLF, 2023</p>
-<blockquote>How will »prompting« alter our perception?<br/>What types of aesthetics will large language models bring to the world?<br/>In what ways will technologies like ChatGPT affect notions, principles,<br/>and styles for the coming decade?<br/>Artificial Worldviews is a series of inquiries into the system underlying ChatGPT about its descriptions of the world. Utilizing prompting, data gathering, and mapping, this project investigates the dataframes of »artificial intelligence« systems.</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:ai">#ai</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:knowledge">#knowledge</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:power">#power</a></p>
-<p><strong><a href="https://artificial-worldviews.kimalbrecht.com">https://artificial-worldviews.kimalbrecht.com</a></strong></p>]]></description>
-  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/albrecht2023artificial.webp" length="129302" type="image/webp"/>
-  <dc:creator>Kim Albrecht</dc:creator>
-  <category>ai</category><category>knowledge</category><category>power</category>
-</item>
-
-<item>
-  <title>Data murals: Using the arts to build data literacy</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:bhargava2016data</link>
-  <pubDate>Wed, 22 Apr 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:bhargava2016data</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:bhargava2016data"><img src="https://infovis.fh-potsdam.de/atlas/images/bhargava2016data.webp" alt="Data murals: Using the arts to build data literacy"/></a></p>
-<p>Rahul Bhargava, Ricardo Kadouaki, Emily Bhargava, Guilherme Castro, Catherine D'Ignazio</p>
-<p>The Journal of Community Informatics, 12(3), 2016</p>
-<blockquote>Current efforts to build data literacy focus on technology-centered approaches, overlooking creative non-digital opportunities. This case study is an example of how to implement a Popular Education-inspired approach to building participatory and impactful data literacy using a set of visual arts activities with students at an alternative school in Belo Horizonte, Brazil. As a result of the project data literacy among participants increased, and the project initiated a sustained interest within the school community in using data to tell stories and create social change.</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:art">#art</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:cities">#cities</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:data">#data</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:literacy">#literacy</a></p>
-<p><strong><a href="https://dataculture.northeastern.edu/projects/data-murals.html">https://dataculture.northeastern.edu/projects/data-murals.html</a></strong></p>]]></description>
-  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/bhargava2016data.webp" length="78986" type="image/webp"/>
-  <dc:creator>Rahul Bhargava, Ricardo Kadouaki, Emily Bhargava, Guilherme Castro, Catherine D&apos;Ignazio</dc:creator>
-  <category>art</category><category>cities</category><category>data</category><category>literacy</category>
-</item>
-
-<item>
-  <title>DataBasic.io</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:bhargava2016databasic</link>
-  <pubDate>Wed, 22 Apr 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:bhargava2016databasic</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:bhargava2016databasic"><img src="https://infovis.fh-potsdam.de/atlas/images/bhargava2016databasic.webp" alt="DataBasic.io"/></a></p>
-<p>Rahul Bhargava, Catherine D'Ignazio</p>
-<p>2016</p>
-<blockquote>DataBasic is a suite of easy-to-use web tools for beginners that introduce concepts of working with data. These simple tools make it easy to work with data in fun ways, so you can learn how to find great stories to tell.<br/>- WordCounter analyzes your text and tells you the most common words and phrases.<br/>- WTFcsv tells you WTF is going on with your .csv file.<br/>- SameDiff compares two or more text files and tells you how similar or different they are.<br/>- ConnectTheDots shows you how your data is connected by analyzing it as a network.</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:data">#data</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:education">#education</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:literacy">#literacy</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:storytelling">#storytelling</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:tool">#tool</a></p>
-<p><strong><a href="https://databasic.io">https://databasic.io</a></strong></p>]]></description>
-  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/bhargava2016databasic.webp" length="22026" type="image/webp"/>
-  <dc:creator>Rahul Bhargava, Catherine D&apos;Ignazio</dc:creator>
-  <category>data</category><category>education</category><category>literacy</category><category>storytelling</category><category>tool</category>
-</item>
-
-<item>
-  <title>A Critical Reflection on the Values and Assumptions in Data Visualization</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:saharan2026critical</link>
-  <pubDate>Tue, 14 Apr 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:saharan2026critical</guid>
-  <description><![CDATA[<p>Shehryar Saharan, Ibrahim Al-Hazwani, Miriah Meyer, Laura Garrison</p>
-<p>Proceedings of the 2026 CHI Conference on Human Factors in Computing Systems, 1–8, ACM, 2026</p>
-<blockquote>Visualization has matured into an established research field, producing widely adopted tools, design frameworks, and empirical foundations. As the field has grown, ideas from outside computer science have increasingly entered visualization discourse, questioning the fundamental values and assumptions on which visualization research stands. In this short position paper, we examine a set of values that we see underlying the seminal works of Jacques Bertin, John Tukey, Leland Wilkinson, Colin Ware, and Tamara Munzner. We articulate three prominent values in these texts — universality, objectivity, and efficiency — and examine how these values permeate visualization tools, curricula, and research practices. We…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:design">#design</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:epistemology">#epistemology</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:perception">#perception</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:rhetoric">#rhetoric</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:theory">#theory</a></p>
-<p><strong><a href="https://doi.org/10.1145/3772318.3791501">https://doi.org/10.1145/3772318.3791501</a></strong></p>]]></description>
-  <dc:creator>Shehryar Saharan, Ibrahim Al-Hazwani, Miriah Meyer, Laura Garrison</dc:creator>
-  <category>design</category><category>epistemology</category><category>perception</category><category>rhetoric</category><category>theory</category>
-</item>
-
-<item>
-  <title>A Multiliteracy Model for Interactive Visualization Literacy: Definitions, Literacies, and Steps for Future Research</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:leon2026multiliteracy</link>
-  <pubDate>Tue, 14 Apr 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:leon2026multiliteracy</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:leon2026multiliteracy"><img src="https://infovis.fh-potsdam.de/atlas/images/leon2026multiliteracy.webp" alt="A Multiliteracy Model for Interactive Visualization Literacy: Definitions, Literacies, and Steps for Future Research"/></a></p>
-<p>Gabriela Molina León, Benjamin Bach, Matheus Valentim, Niklas Elmqvist</p>
-<p>Proceedings of the 2026 CHI Conference on Human Factors in Computing Systems, 1–16, ACM, 2026</p>
-<blockquote>This paper presents a theoretical model for interactive visualization literacy to describe how people use interactive data visualizations and systems. Literacies have become an important concept in describing modern life skills, with visualization literacy generally referring to the use and interpretation of data visualizations. However, prior work on visualization literacy overlooks interaction and its associated challenges, despite it being an intrinsic aspect of using visualizations. Based on existing theoretical frameworks, we derive a two-dimensional model that combines four well-known literacies with five novel ones. We found evidence for our model through analyzing existing visualization systems as well as through observations…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:interaction">#interaction</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:literacy">#literacy</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:theory">#theory</a></p>
-<p><strong><a href="https://doi.org/10.1145/3772318.3793423">https://doi.org/10.1145/3772318.3793423</a></strong></p>]]></description>
-  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/leon2026multiliteracy.webp" length="35414" type="image/webp"/>
-  <dc:creator>Gabriela Molina León, Benjamin Bach, Matheus Valentim, Niklas Elmqvist</dc:creator>
-  <category>interaction</category><category>literacy</category><category>theory</category>
-</item>
-
-<item>
-  <title>Navigating and Narrating Interactive Flowcharts</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:pomerance2026navigating</link>
-  <pubDate>Mon, 13 Apr 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:pomerance2026navigating</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:pomerance2026navigating"><img src="https://infovis.fh-potsdam.de/atlas/images/pomerance2026navigating.webp" alt="Navigating and Narrating Interactive Flowcharts"/></a></p>
-<p>Jona Pomerance, Andrew Boyd, Marian Dörk</p>
-<p>Journal of Visualization and Interaction, 2026</p>
-<blockquote>While the nonlinear and interconnected nature of flowcharts makes them well-suited for representing and communicating complex narratives, flowcharts can appear impersonal, unapproachable, and disorienting, especially with a large number of elements. We propose an interaction technique for flowcharts that combines the narrative depth of linear storytelling with the autonomy of open-ended exploration. This research builds on existing research on interactivity in data visualizations, sonic approaches to representing data, and flowcharts as a usually static genre of node-link diagrams conveying the structure and dynamics of nonlinear systems. We introduce a flowchart interface that integrates audio narration, progressive disclosure, and animated transitions…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:diagrams">#diagrams</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:education">#education</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:interaction">#interaction</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:storytelling">#storytelling</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:tool">#tool</a></p>
-<p><strong><a href="https://github.com/uclab-potsdam/interactive-flowchart">https://github.com/uclab-potsdam/interactive-flowchart</a></strong></p>]]></description>
-  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/pomerance2026navigating.webp" length="47488" type="image/webp"/>
-  <dc:creator>Jona Pomerance, Andrew Boyd, Marian Dörk</dc:creator>
-  <category>diagrams</category><category>education</category><category>interaction</category><category>storytelling</category><category>tool</category>
-</item>
-
-<item>
-  <title>Revealing the Power Dynamics of Collaborative Sense-Making Supported by Participatory Data Physicalization</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:cazacu2026revealing</link>
-  <pubDate>Mon, 13 Apr 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:cazacu2026revealing</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:cazacu2026revealing"><img src="https://infovis.fh-potsdam.de/atlas/images/cazacu2026revealing.webp" alt="Revealing the Power Dynamics of Collaborative Sense-Making Supported by Participatory Data Physicalization"/></a></p>
-<p>Silvia Cazacu, Georgia Panagiotidou, Andrew Vande Moere</p>
-<p>Proceedings of the 2026 CHI Conference on Human Factors in Computing Systems, 1–21, ACM, 2026</p>
-<blockquote>While it is proven that the individual construction of a data physicalization aids personal sense-making, little is known about how sense-making is negotiated when it is shared by multiple, co-located participants. Since participatory data physicalization can inadvertently prioritize dominant views, we interpreted data feminism principles to design a collaborative physicalization construction process that empowers stakeholders and participants to co-determine how meanings are represented. This process revealed how the interplay of physical and non-physical actions during construction negotiations supported collaborative sense-making among 14 groups of 55 participants during 4 workshops, enabling us to articulate how explicit power is embodied by the…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:evaluation">#evaluation</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:feminism">#feminism</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:participation">#participation</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:physicalization">#physicalization</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:power">#power</a></p>
-<p><strong><a href="https://doi.org/10.1145/3772318.3791052">https://doi.org/10.1145/3772318.3791052</a></strong></p>]]></description>
-  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/cazacu2026revealing.webp" length="90656" type="image/webp"/>
-  <dc:creator>Silvia Cazacu, Georgia Panagiotidou, Andrew Vande Moere</dc:creator>
-  <category>evaluation</category><category>feminism</category><category>participation</category><category>physicalization</category><category>power</category>
-</item>
-
-<item>
-  <title>Challenges in Synchronous &amp; Remote Collaboration Around Visualization</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:brehmer2026challenges</link>
-  <pubDate>Mon, 13 Apr 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:brehmer2026challenges</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:brehmer2026challenges"><img src="https://infovis.fh-potsdam.de/atlas/images/brehmer2026challenges.webp" alt="Challenges in Synchronous &amp; Remote Collaboration Around Visualization"/></a></p>
-<p>Matthew Brehmer, Maxime Cordeil, Christophe Hurter, Takayuki Itoh, Wolfgang Büschel, Mahmood Jasim, Arnaud Prouzeau, David Saffo, Lyn Bartram, Sheelagh Carpendale, Chen Zhu-Tian, Andrew Cunningham, Tim Dwyer, Samuel Huron, Masahiko Itoh, Alark Joshi, Kiyoshi Kiyokawa, Hideaki Kuzuoka, Bongshin Lee, Gabriela Molina León, Harald Reiterer, Bektur Ryskeldiev, Jonathan Schwabish, Brian A. Smith, Yasuyuki Sumi, Ryo Suzuki, Anthony Tang, Yalong Yang, Jian Zhao</p>
-<p>Proceedings of the 2026 CHI Conference on Human Factors in Computing Systems, 1–17, ACM, 2026</p>
-<blockquote>We characterize 16 challenges faced by those investigating and developing remote and synchronous collaborative experiences around visualization. Our work reflects the perspectives and prior research efforts of an international group of 29 experts from across human-computer interaction and visualization sub-communities. The challenges are anchored around five collaborative activities that exhibit a centrality of visualization and multimodal communication. These activities include exploratory data analysis, creative ideation, visualization-rich presentations, joint decision making grounded in data, and real-time data monitoring. The challenges also reflect the changing dynamics of these activities in the face of recent advances in extended reality (XR) and artificial intelligence…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:ai">#ai</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:collaboration">#collaboration</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:communication">#communication</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:immersion">#immersion</a></p>
-<p><strong><a href="https://doi.org/10.1145/3772318.3791117">https://doi.org/10.1145/3772318.3791117</a></strong></p>]]></description>
-  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/brehmer2026challenges.webp" length="63534" type="image/webp"/>
-  <dc:creator>Matthew Brehmer, Maxime Cordeil, Christophe Hurter, Takayuki Itoh, Wolfgang Büschel, Mahmood Jasim, Arnaud Prouzeau, David Saffo, Lyn Bartram, Sheelagh Carpendale, Chen Zhu-Tian, Andrew Cunningham, Tim Dwyer, Samuel Huron, Masahiko Itoh, Alark Joshi, Kiyoshi Kiyokawa, Hideaki Kuzuoka, Bongshin Lee, Gabriela Molina León, Harald Reiterer, Bektur Ryskeldiev, Jonathan Schwabish, Brian A. Smith, Yasuyuki Sumi, Ryo Suzuki, Anthony Tang, Yalong Yang, Jian Zhao</dc:creator>
-  <category>ai</category><category>collaboration</category><category>communication</category><category>immersion</category>
-</item>
-
-<item>
-  <title>The Dumpster</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:levin2006dumpster</link>
-  <pubDate>Thu, 09 Apr 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:levin2006dumpster</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:levin2006dumpster"><img src="https://infovis.fh-potsdam.de/atlas/images/levin2006dumpster.webp" alt="The Dumpster"/></a></p>
-<p>Golan Levin, Kamal Nigam, Jonathan Feinberg</p>
-<p>Commissioned by The Whitney Artport and the Tate Online, 2006</p>
-<blockquote>The Dumpster is an interactive online visualization that attempts to depict a slice through the romantic lives of American teenagers. Using real postings extracted from millions of online blogs, visitors to the project can surf through tens of thousands of specific romantic relationships in which one person has "dumped" another. The project's graphical tools reveal the astonishing similarities, unique differences, and underlying patterns of these failed relationships, providing both peculiarly analytic and sympathetically intimate perspectives onto the diversity of global romantic pain.</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:animation">#animation</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:art">#art</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:blogs">#blogs</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:emotion">#emotion</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:exhibition">#exhibition</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:exploration">#exploration</a></p>
-<p><strong><a href="https://artport.whitney.org/commissions/the-dumpster/index.html">https://artport.whitney.org/commissions/the-dumpster/index.html</a></strong></p>]]></description>
-  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/levin2006dumpster.webp" length="65226" type="image/webp"/>
-  <dc:creator>Golan Levin, Kamal Nigam, Jonathan Feinberg</dc:creator>
-  <category>animation</category><category>art</category><category>blogs</category><category>emotion</category><category>exhibition</category><category>exploration</category>
-</item>
-
-<item>
-  <title>Mosaic: Life on the Western Lakes</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:whitelaw2026mosaic</link>
-  <pubDate>Wed, 08 Apr 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:whitelaw2026mosaic</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:whitelaw2026mosaic"><img src="https://infovis.fh-potsdam.de/atlas/images/whitelaw2026mosaic.webp" alt="Mosaic: Life on the Western Lakes"/></a></p>
-<p>Mitchell Whitelaw, Fleur Stelling, Emmalie Sanders, Sarah Talbot, Skye Wassens</p>
-<p>Flow-MER, Commonwealth Environmental Water Holder, Australian Government, 2026</p>
-<blockquote>In south-western New South Wales, on Mutthi Mutthi country, the Murrumbidgee River reaches the Western Lakes.<br/>This is a mosaic of temporary and permanent wetlands, actively managed by the NSW Government and the Commonwealth Environmental Water Holder in collaboration with local landholders. […]</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:collections">#collections</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:communication">#communication</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:environment">#environment</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:science">#science</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:storytelling">#storytelling</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:video">#video</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:water">#water</a></p>
-<p><strong><a href="https://media.flow-mer.org.au/mosaic/">https://media.flow-mer.org.au/mosaic/</a></strong></p>]]></description>
-  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/whitelaw2026mosaic.webp" length="128328" type="image/webp"/>
-  <dc:creator>Mitchell Whitelaw, Fleur Stelling, Emmalie Sanders, Sarah Talbot, Skye Wassens</dc:creator>
-  <category>collections</category><category>communication</category><category>environment</category><category>science</category><category>storytelling</category><category>video</category><category>water</category>
-</item>
-
-<item>
-  <title>Conspirational Design: Information Design for the Bigger Picture</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:bramanti2025conspirational</link>
-  <pubDate>Wed, 08 Apr 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:bramanti2025conspirational</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:bramanti2025conspirational"><img src="https://infovis.fh-potsdam.de/atlas/images/bramanti2025conspirational.webp" alt="Conspirational Design: Information Design for the Bigger Picture"/></a></p>
-<p>Carlo Bramanti</p>
-<p>Set Margins' Publications, 2025</p>
-<blockquote>This book deals with Design and Conspiracy Theories, two things that are often thought of as opposites. Design is generally perceived as something that simplifies and targets the essence of things; something that should say the Truth. Conspiracy theories instead are far-fetched and create confusion. Design is expected to be able to bypass false rhetorics because its very premise is to deal with how things work in reality. However, what is argued in this book is that design and conspiracy theories mirror each other. They act with similar goals and they adopt comparable representations. They intersect in their practices and…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:conspiracy">#conspiracy</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:design">#design</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:diagrams">#diagrams</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:rhetoric">#rhetoric</a></p>
-<p><strong><a href="https://www.setmargins.press/books/conspiratorial-design/">https://www.setmargins.press/books/conspiratorial-design/</a></strong></p>]]></description>
-  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/bramanti2025conspirational.webp" length="150440" type="image/webp"/>
-  <dc:creator>Carlo Bramanti</dc:creator>
-  <category>conspiracy</category><category>design</category><category>diagrams</category><category>rhetoric</category>
-</item>
-
-<item>
-  <title>Viral Visualizations: How Coronavirus Skeptics Use Orthodox Data Practices to Promote Unorthodox Science Online</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:lee2021viral</link>
-  <pubDate>Wed, 08 Apr 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:lee2021viral</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:lee2021viral"><img src="https://infovis.fh-potsdam.de/atlas/images/lee2021viral.webp" alt="Viral Visualizations: How Coronavirus Skeptics Use Orthodox Data Practices to Promote Unorthodox Science Online"/></a></p>
-<p>Crystal Lee, Tanya Yang, Gabrielle D Inchoco, Graham M. Jones, Arvind Satyanarayan</p>
-<p>Proceedings of the 2021 CHI Conference on Human Factors in Computing Systems, 1–18, ACM, 2021</p>
-<blockquote>Controversial understandings of the coronavirus pandemic have turned data visualizations into a battleground. Defying public health officials, coronavirus skeptics on US social media spent much of 2020 creating data visualizations showing that the government’s pandemic response was excessive and that the crisis was over. This paper investigates how pandemic visualizations circulated on social media, and shows that people who mistrust the scientific establishment often deploy the same rhetorics of data-driven decision-making used by experts, but to advocate for radical policy changes. Using a quantitative analysis of how visualizations spread on Twitter and an ethnographic approach to analyzing conversations about COVID…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:conspiracy">#conspiracy</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:data">#data</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:health">#health</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:literacy">#literacy</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:media">#media</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:misinformation">#misinformation</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:networks">#networks</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:social">#social</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:trust">#trust</a></p>
-<p><strong><a href="https://doi.org/10.1145/3411764.3445211">https://doi.org/10.1145/3411764.3445211</a></strong></p>]]></description>
-  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/lee2021viral.webp" length="68174" type="image/webp"/>
-  <dc:creator>Crystal Lee, Tanya Yang, Gabrielle D Inchoco, Graham M. Jones, Arvind Satyanarayan</dc:creator>
-  <category>conspiracy</category><category>data</category><category>health</category><category>literacy</category><category>media</category><category>misinformation</category><category>networks</category><category>social</category><category>trust</category>
-</item>
-
-<item>
-  <title>Critical Map Visualizations</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:felsing2021critical</link>
-  <pubDate>Sun, 05 Apr 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:felsing2021critical</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:felsing2021critical"><img src="https://infovis.fh-potsdam.de/atlas/images/felsing2021critical.webp" alt="Critical Map Visualizations"/></a></p>
-<p>Ulrike Felsing, Max Frischknecht</p>
-<p>Shifts in Mapping, 95–124, transcript Verlag, 2021</p>
-<blockquote>In our chapter, we will discuss a selection of critical visualizations that tackle such diverse topics as the homogeneity of a territory, the representation of minorities, or the juxtaposition of different historical reference frames. These visualizations are closely related to the concept of critical cartography. Critical cartography moves the political and social power of maps to the fore in discussions about cartography. It looks at maps from a poststructuralist and constructivist perspective and defines maps as instruments that proclaim a certain conception of the world (Wood/Fels 2008). Although there has been a recent theoretical shift in mapmaking, most visual practices…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:design">#design</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:mapping">#mapping</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:politics">#politics</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:power">#power</a></p>
-<p><strong><a href="https://doi.org/10.1515/9783839460412-008">https://doi.org/10.1515/9783839460412-008</a></strong></p>]]></description>
-  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/felsing2021critical.webp" length="70648" type="image/webp"/>
-  <dc:creator>Ulrike Felsing, Max Frischknecht</dc:creator>
-  <category>design</category><category>mapping</category><category>politics</category><category>power</category>
-</item>
-
-<item>
-  <title>Surprise machines: Revealing Harvard Art Museums’ image collection</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:rodighiero2022surprise</link>
-  <pubDate>Sat, 04 Apr 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:rodighiero2022surprise</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:rodighiero2022surprise"><img src="https://infovis.fh-potsdam.de/atlas/images/rodighiero2022surprise.webp" alt="Surprise machines: Revealing Harvard Art Museums’ image collection"/></a></p>
-<p>Dario Rodighiero, Lins Derry, Douglas Duhaime, Jordan Kruguer, Maximilian C. Mueller, Christopher Pietsch, Jeffrey T. Schnapp, Jeff Steward, metaLAB</p>
-<p>Information Design Journal, 27(1), 21–34, 2022</p>
-<blockquote>Surprise Machines is a project of experimental museology that sets out to visualize the entire image collection of the Harvard Art Museums, with a view to opening up unexpected vistas on more than 200,000 objects usually inaccessible to visitors. The project is part of the exhibition organized by metaLAB (at) Harvard entitled Curatorial A(i)gents and explores the limits of artificial intelligence to display a large set of images and create surprise among visitors. To achieve this feeling of surprise, a choreographic interface was designed to connect the audience’s movement with several unique views of the collection.</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:ai">#ai</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:art">#art</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:collections">#collections</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:museums">#museums</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:networks">#networks</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:projection">#projection</a></p>
-<p><strong><a href="https://doi.org/10.1075/idj.22013.rod">https://doi.org/10.1075/idj.22013.rod</a></strong></p>]]></description>
-  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/rodighiero2022surprise.webp" length="37200" type="image/webp"/>
-  <dc:creator>Dario Rodighiero, Lins Derry, Douglas Duhaime, Jordan Kruguer, Maximilian C. Mueller, Christopher Pietsch, Jeffrey T. Schnapp, Jeff Steward, metaLAB</dc:creator>
-  <category>ai</category><category>art</category><category>collections</category><category>museums</category><category>networks</category><category>projection</category>
-</item>
-
-<item>
-  <title>U.S. Gun Deaths</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:rees2013usgundeaths</link>
-  <pubDate>Sat, 04 Apr 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:rees2013usgundeaths</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:rees2013usgundeaths"><img src="https://infovis.fh-potsdam.de/atlas/images/rees2013usgundeaths.webp" alt="U.S. Gun Deaths"/></a></p>
-<p>Kim Rees, Dino Citraro, Emma Alterman, Katie Hill, Sam Vogt, Jacob O Brien, Mark Hintz, Brett Johnson</p>
-<p>Periscopic, 2013</p>
-<blockquote>The Stolen Years was created as a public service tool to provide context and background during America's national gun debate of 2013. Focusing on the unlived potential of the people whose lives were taken, the tool reveals the cumulative stolen years of all victims in 2010 and 2013. Using data from the Federal Bureau of Investigation and the World Health Organization, visitors can explore potential alternate lifespans for every death that occurred during a gun-related crime. Details about each person, including name, age, race, city and type of gun used make the visualization a rich exploration of the factors that…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:advocacy">#advocacy</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:animation">#animation</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:art">#art</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:emotion">#emotion</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:people">#people</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:time">#time</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:violence">#violence</a></p>
-<p><strong><a href="http://guns.periscopic.com">http://guns.periscopic.com</a></strong></p>]]></description>
-  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/rees2013usgundeaths.webp" length="69284" type="image/webp"/>
-  <dc:creator>Kim Rees, Dino Citraro, Emma Alterman, Katie Hill, Sam Vogt, Jacob O Brien, Mark Hintz, Brett Johnson</dc:creator>
-  <category>advocacy</category><category>animation</category><category>art</category><category>emotion</category><category>people</category><category>time</category><category>violence</category>
-</item>
-
-<item>
-  <title>Calculating Empires: A Genealogy of Technology and Power Since 1500</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:crawford2023calculating</link>
-  <pubDate>Fri, 03 Apr 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:crawford2023calculating</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:crawford2023calculating"><img src="https://infovis.fh-potsdam.de/atlas/images/crawford2023calculating.webp" alt="Calculating Empires: A Genealogy of Technology and Power Since 1500"/></a></p>
-<p>Kate Crawford, Vladan Joler</p>
-<p>2023</p>
-<blockquote>How can we understand the operations of technology and power in our era? Our technological systems are increasingly complex, interconnected, automated and opaque. Social institutions, from schools to prisons, are becoming data industries, incorporating pervasive forms of capture and analysis. Even places that were once off-limits to capital, from our emotional expressions to outer space, are now subject to computational control and extraction. Meanwhile, the industrial transformations in AI are concentrating power into even fewer hands, while accelerating polarization and alienation. If we are to address the urgent challenges of the contemporary time - including technocratic fascism, climate catastrophe, colonial…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:diagrams">#diagrams</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:history">#history</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:infrastructure">#infrastructure</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:politics">#politics</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:power">#power</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:science">#science</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:zooming">#zooming</a></p>
-<p><strong><a href="https://calculatingempires.net">https://calculatingempires.net</a></strong></p>]]></description>
-  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/crawford2023calculating.webp" length="145568" type="image/webp"/>
-  <dc:creator>Kate Crawford, Vladan Joler</dc:creator>
-  <category>diagrams</category><category>history</category><category>infrastructure</category><category>politics</category><category>power</category><category>science</category><category>zooming</category>
-</item>
-
-<item>
-  <title>Anatomy of an AI System</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:crawford2018anatomy</link>
-  <pubDate>Fri, 03 Apr 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:crawford2018anatomy</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:crawford2018anatomy"><img src="https://infovis.fh-potsdam.de/atlas/images/crawford2018anatomy.webp" alt="Anatomy of an AI System"/></a></p>
-<p>Kate Crawford, Vladan Joler</p>
-<p>2018</p>
-<blockquote>An anatomical case study of the Amazon echo as a artificial intelligence system made of human labor</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:ai">#ai</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:diagrams">#diagrams</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:economics">#economics</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:infrastructure">#infrastructure</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:power">#power</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:work">#work</a></p>
-<p><strong><a href="https://anatomyof.ai">https://anatomyof.ai</a></strong></p>]]></description>
-  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/crawford2018anatomy.webp" length="61302" type="image/webp"/>
-  <dc:creator>Kate Crawford, Vladan Joler</dc:creator>
-  <category>ai</category><category>diagrams</category><category>economics</category><category>infrastructure</category><category>power</category><category>work</category>
-</item>
-
-<item>
-  <title>ON BROADWAY</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:goddemeyer2015broadway</link>
-  <pubDate>Fri, 03 Apr 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:goddemeyer2015broadway</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:goddemeyer2015broadway"><img src="https://infovis.fh-potsdam.de/atlas/images/goddemeyer2015broadway.webp" alt="ON BROADWAY"/></a></p>
-<p>Daniel Goddemeyer, Moritz Stefaner, Dominikus Baur, Lev Manovich.</p>
-<p>2015</p>
-<blockquote>The interactive installation ON BROADWAY represents life in the 21st century city through a compilation of images and data collected along the 13 miles of Broadway that span Manhattan.<br/>The result is a new type of city view, created from the activities of hundreds of thousands of people.</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:cities">#cities</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:exhibition">#exhibition</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:mapping">#mapping</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:media">#media</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:photography">#photography</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:social">#social</a></p>
-<p><strong><a href="https://www.on-broadway.nyc">https://www.on-broadway.nyc</a></strong></p>]]></description>
-  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/goddemeyer2015broadway.webp" length="79934" type="image/webp"/>
-  <dc:creator>Daniel Goddemeyer, Moritz Stefaner, Dominikus Baur, Lev Manovich.</dc:creator>
-  <category>cities</category><category>exhibition</category><category>mapping</category><category>media</category><category>photography</category><category>social</category>
-</item>
-
-<item>
-  <title>They Rule</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:on2001they</link>
-  <pubDate>Fri, 03 Apr 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:on2001they</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:on2001they"><img src="https://infovis.fh-potsdam.de/atlas/images/on2001they.webp" alt="They Rule"/></a></p>
-<p>Josh On</p>
-<p>2001</p>
-<blockquote>They Rule is an interactive visualization of the interlocking directories of the largest US companies. It shows that 87 of the top 100 US companies in 2021 were connected through shared directors on their boards. It allows visitors to browse through the board-room connections, and create maps which they can share with others. By clicking on the chair menu in the top left visitors can find links between companies and print out their maps.<br/>A few companies control much of the economy and oligopolies exert control in nearly every sector of the economy. The people who oversee these companies swap…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:conspiracy">#conspiracy</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:economics">#economics</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:networks">#networks</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:politics">#politics</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:power">#power</a></p>
-<p><strong><a href="https://www.theyrule.net">https://www.theyrule.net</a></strong></p>]]></description>
-  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/on2001they.webp" length="40774" type="image/webp"/>
-  <dc:creator>Josh On</dc:creator>
-  <category>conspiracy</category><category>economics</category><category>networks</category><category>politics</category><category>power</category>
-</item>
-
-<item>
-  <title>Digital twins and deep maps</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:kitchin2024digital</link>
-  <pubDate>Thu, 02 Apr 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:kitchin2024digital</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:kitchin2024digital"><img src="https://infovis.fh-potsdam.de/atlas/images/kitchin2024digital.webp" alt="Digital twins and deep maps"/></a></p>
-<p>Rob Kitchin, Oliver Dawkins</p>
-<p>Transactions of the Institute of British Geographers, 50(1), 2024</p>
-<blockquote>Mapping is now thoroughly digital at all stages of production and maps are widely used in digital form. This digital turn has transformed the nature of mapping and maps. Maps need no longer be static representations, but rather constitute spatial media, providing an interactive, dynamic means for creating, discussing, and sharing spatial information and mediating spatial practices. This has included the development of 3D mapping, including nascent digital twins and digital deep maps. In this short paper, we reflect on our attempts to produce a 3D city information model for Dublin that acts as a basic digital twin, which we…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:cities">#cities</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:immersion">#immersion</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:mapping">#mapping</a></p>
-<p><strong><a href="https://doi.org/10.1111/tran.12699">https://doi.org/10.1111/tran.12699</a></strong></p>]]></description>
-  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/kitchin2024digital.webp" length="123652" type="image/webp"/>
-  <dc:creator>Rob Kitchin, Oliver Dawkins</dc:creator>
-  <category>cities</category><category>immersion</category><category>mapping</category>
-</item>
-
-<item>
-  <title>Critical data studies: An A to Z guide to concepts and methods</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:kitchin2024critical</link>
-  <pubDate>Thu, 02 Apr 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:kitchin2024critical</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:kitchin2024critical"><img src="https://infovis.fh-potsdam.de/atlas/images/kitchin2024critical.webp" alt="Critical data studies: An A to Z guide to concepts and methods"/></a></p>
-<p>Rob Kitchin</p>
-<p>Polity Books, 2024</p>
-<blockquote>Critical Data Studies has come of age as a vibrant, interdisciplinary field of study. Taking data as its primary analytical focus, the field theorises the nature of data; examines how data are produced, managed, governed and shared; investigates how they are used to make sense of the world and to perform practical action; and explores whose agenda data-driven systems serve.<br/>This book is the first comprehensive A-Z guide to the concepts and methods of Critical Data Studies, providing succinct definitions and descriptions of over 400 key terms, along with suggested further reading. The book enables readers to quickly navigate and…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:data">#data</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:education">#education</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:theory">#theory</a></p>
-<p><strong><a href="https://mural.maynoothuniversity.ie/id/eprint/19283/1/Critical%20Data%20Studies%20Kitchin%20PDF.pdf">https://mural.maynoothuniversity.ie/id/eprint/19283/1/Critical%20Data%20Studies%20Kitchin%20PDF.pdf</a></strong></p>]]></description>
-  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/kitchin2024critical.webp" length="118100" type="image/webp"/>
-  <dc:creator>Rob Kitchin</dc:creator>
-  <category>data</category><category>education</category><category>theory</category>
-</item>
-
-<item>
-  <title>Critical data studies: An introduction</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:iliadis2016critical</link>
-  <pubDate>Thu, 02 Apr 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:iliadis2016critical</guid>
-  <description><![CDATA[<p>Andrew Iliadis, Federica Russo</p>
-<p>Big Data &amp; Society, 3(2), 2016</p>
-<blockquote>Critical Data Studies (CDS) explore the unique cultural, ethical, and critical challenges posed by Big Data. Rather than treat Big Data as only scientifically empirical and therefore largely neutral phenomena, CDS advocates the view that Big Data should be seen as always-already constituted within wider data assemblages. Assemblages is a concept that helps capture the multitude of ways that already-composed data structures inflect and interact with society, its organization and functioning, and the resulting impact on individuals’ daily lives. CDS questions the many assumptions about Big Data that permeate contemporary literature on information and society by locating instances where Big…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:data">#data</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:ethics">#ethics</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:power">#power</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:theory">#theory</a></p>
-<p><strong><a href="https://doi.org/10.1177/2053951716674238">https://doi.org/10.1177/2053951716674238</a></strong></p>]]></description>
-  <dc:creator>Andrew Iliadis, Federica Russo</dc:creator>
-  <category>data</category><category>ethics</category><category>power</category><category>theory</category>
-</item>
-
-<item>
-  <title>Amazonian Calendars: Indigenous Data Visualizations</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:dignazio2025amazonian</link>
-  <pubDate>Sat, 28 Mar 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:dignazio2025amazonian</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:dignazio2025amazonian"><img src="https://infovis.fh-potsdam.de/atlas/images/dignazio2025amazonian.webp" alt="Amazonian Calendars: Indigenous Data Visualizations"/></a></p>
-<p>Catherine D’Ignazio, Claudia Tomateo, Grimaldo Rengifo Vásquez, Girvan Tuanama Fasabi, Jasmin Ramirez, Sofía Chiappero, Hai Yi Blue Chan</p>
-<p>MIT with Andean Project for Peasant Technologies and Waman Wasi, 2025</p>
-<blockquote>Amazonian Calendars: Indigenous Data Visualizations centers Indigenous ways of knowing in the field of data visualization through a collaboration between MIT and Quechua communities in the Peruvian Amazon. Led by Catherine D’Ignazio and Claudia Tomateo, a Quechua Chanka PhD student, the project works with PRATEC, a nonprofit that has facilitated the creation of community calendars for over 35 years.<br/>These large-scale calendars visualize ancestral activities, regenerate biocultural diversity, and communicate knowledge through artistic depictions of humans, animals, water, and forests. Each calendar uniquely represents Quechua Amazonian worldviews—what the collaborators call “cosmo-visualizations” that embody cross-cultural and generational expressions of worldmaking.<br/>Using…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:data">#data</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:decolonization">#decolonization</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:epistemology">#epistemology</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:exhibition">#exhibition</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:indigenous">#indigenous</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:time">#time</a></p>
-<p><strong><a href="https://arts.mit.edu/projects/amazonian-calendars-indigenous-data-visualizations/">https://arts.mit.edu/projects/amazonian-calendars-indigenous-data-visualizations/</a></strong></p>]]></description>
-  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/dignazio2025amazonian.webp" length="70200" type="image/webp"/>
-  <dc:creator>Catherine D’Ignazio, Claudia Tomateo, Grimaldo Rengifo Vásquez, Girvan Tuanama Fasabi, Jasmin Ramirez, Sofía Chiappero, Hai Yi Blue Chan</dc:creator>
-  <category>data</category><category>decolonization</category><category>epistemology</category><category>exhibition</category><category>indigenous</category><category>time</category>
-</item>
-
-<item>
-  <title>Deconstructing Implicit Beliefs in Visual Data Journalism: Unstable Meanings Behind Data as Truth &amp; Design for Insight</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:zhang2026deconstructing</link>
-  <pubDate>Fri, 27 Mar 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:zhang2026deconstructing</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:zhang2026deconstructing"><img src="https://infovis.fh-potsdam.de/atlas/images/zhang2026deconstructing.webp" alt="Deconstructing Implicit Beliefs in Visual Data Journalism: Unstable Meanings Behind Data as Truth &amp; Design for Insight"/></a></p>
-<p>Ke Er Amy Zhang, Jodie Jenkinson, Laura Garrison</p>
-<p>IEEE Transactions on Visualization and Computer Graphics, 32(1), 1350–1360, 2026</p>
-<blockquote>We conduct a deconstructive reading of a qualitative interview study with 17 visual data journalists from newsrooms across the globe. We borrow a deconstruction approach from literary critique to explore the instability of meaning in language and reveal implicit beliefs in words and ideas. Through our analysis we surface two sets of opposing implicit beliefs in visual data journalism: objectivity/subjectivity and humanism/mechanism. We contextualize these beliefs through a genealogical analysis, which brings deconstruction theory into practice by providing a historic backdrop for these opposing perspectives. Our analysis shows that these beliefs held within visual data journalism are not self-enclosed but…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:data">#data</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:epistemology">#epistemology</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:interpretation">#interpretation</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:journalism">#journalism</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:storytelling">#storytelling</a></p>
-<p><strong><a href="https://arxiv.org/pdf/2507.12377">https://arxiv.org/pdf/2507.12377</a></strong></p>]]></description>
-  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/zhang2026deconstructing.webp" length="66784" type="image/webp"/>
-  <dc:creator>Ke Er Amy Zhang, Jodie Jenkinson, Laura Garrison</dc:creator>
-  <category>data</category><category>epistemology</category><category>interpretation</category><category>journalism</category><category>storytelling</category>
-</item>
-
-<item>
-  <title>Beyond Problem Solving: Framing and Problem-Solution Co-Evolution in Data Visualization Design</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:parsons2026beyond</link>
-  <pubDate>Fri, 27 Mar 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:parsons2026beyond</guid>
-  <description><![CDATA[<p>Paul C. Parsons, Prakash Chandra Shukla</p>
-<p>IEEE Transactions on Visualization and Computer Graphics, 32(1), 24–34, 2026</p>
-<blockquote>Visualization design is often described as a process of solving a well-defined problem by navigating a design space. While existing visualization design models have provided valuable structure and guidance, they tend to foreground technical problem-solving and underemphasize the interpretive, judgment-based aspects of design. In contrast, research in other design disciplines has emphasized the importance of framing-how designers define and redefine what the problem is-and the co-evolution of problem and solution spaces through reflective practice. These dimensions remain underexplored in visualization research, particularly from the perspective of expert practitioners. This paper investigates how visualization designers frame problems and navigate the interplay…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:design">#design</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:education">#education</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:framing">#framing</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:interpretation">#interpretation</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:methods">#methods</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:theory">#theory</a></p>
-<p><strong><a href="https://arxiv.org/pdf/2508.07058">https://arxiv.org/pdf/2508.07058</a></strong></p>]]></description>
-  <dc:creator>Paul C. Parsons, Prakash Chandra Shukla</dc:creator>
-  <category>design</category><category>education</category><category>framing</category><category>interpretation</category><category>methods</category><category>theory</category>
-</item>
-
-<item>
-  <title>Iceberg Sensemaking: A Process Model for Critical Data Analysis</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:berret2025iceberg</link>
-  <pubDate>Fri, 27 Mar 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:berret2025iceberg</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:berret2025iceberg"><img src="https://infovis.fh-potsdam.de/atlas/images/berret2025iceberg.webp" alt="Iceberg Sensemaking: A Process Model for Critical Data Analysis"/></a></p>
-<p>Charles Berret, Tamara Munzner</p>
-<p>IEEE Transactions on Visualization and Computer Graphics, 31(9), 6067–6084, 2025</p>
-<blockquote>We offer a new model of the sensemaking process for data analysis and visualization. Whereas past sensemaking models have been grounded in positivist assumptions about the nature of knowledge, we reframe data sensemaking in critical, humanistic terms by approaching it through an interpretivist lens. Our three-phase process model uses the analogy of an iceberg, where data is the visible tip of underlying schemas. In the Add phase, the analyst acquires data, incorporates explicit schemas from the data, and absorbs the tacit schemas of both data and people. In the Check phase, the analyst interprets the data with respect to the…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:analytics">#analytics</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:epistemology">#epistemology</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:interpretation">#interpretation</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:power">#power</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:theory">#theory</a></p>
-<p><strong><a href="https://arxiv.org/pdf/2204.04758">https://arxiv.org/pdf/2204.04758</a></strong></p>]]></description>
-  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/berret2025iceberg.webp" length="42944" type="image/webp"/>
-  <dc:creator>Charles Berret, Tamara Munzner</dc:creator>
-  <category>analytics</category><category>epistemology</category><category>interpretation</category><category>power</category><category>theory</category>
-</item>
-
-<item>
-  <title>Visualising Lived Experience: Learning from a Master Narrative Framing</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:elshehaly2024visualising</link>
-  <pubDate>Fri, 27 Mar 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:elshehaly2024visualising</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:elshehaly2024visualising"><img src="https://infovis.fh-potsdam.de/atlas/images/elshehaly2024visualising.webp" alt="Visualising Lived Experience: Learning from a Master Narrative Framing"/></a></p>
-<p>Mai Elshehaly, Mirela Reljan-Delany, Jason Dykes, Aidan Slingsby, Jo Wood, Sam Spiegel</p>
-<p>2024 IEEE Evaluation and Beyond - Methodological Approaches for Visualization (BELIV), 5–14, IEEE, 2024</p>
-<blockquote>Visualising personal experiences is often described as a means for self-reflection, shaping one's identity, and sharing it with others. In policymaking, personal narratives are regarded as an important source of intelligence to shape public discourse and policy. Therefore, policymakers are interested in the interplay between individual-level experiences and macro-political processes that play into shaping these experiences. In this context, visualisation is regarded as a medium for advocacy, creating a power balance between individuals and the power structures that influence their health and well-being. In this paper, we offer a politically-framed reflection on how visualisation creators define lived experience data, and…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:framing">#framing</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:personal">#personal</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:politics">#politics</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:power">#power</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:storytelling">#storytelling</a></p>
-<p><strong><a href="https://openaccess.city.ac.uk/id/eprint/33839/1/vis24w-sub1018-cam-i7.pdf">https://openaccess.city.ac.uk/id/eprint/33839/1/vis24w-sub1018-cam-i7.pdf</a></strong></p>]]></description>
-  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/elshehaly2024visualising.webp" length="51362" type="image/webp"/>
-  <dc:creator>Mai Elshehaly, Mirela Reljan-Delany, Jason Dykes, Aidan Slingsby, Jo Wood, Sam Spiegel</dc:creator>
-  <category>framing</category><category>personal</category><category>politics</category><category>power</category><category>storytelling</category>
-</item>
-
-<item>
-  <title>Challenges and Opportunities in Data Visualization Education: A Call to Action</title>
-  <link>https://infovis.fh-potsdam.de/atlas/#i:bach2023challenges</link>
-  <pubDate>Fri, 27 Mar 2026 00:00:00 GMT</pubDate>
-  <guid isPermaLink="true">https://infovis.fh-potsdam.de/atlas/#i:bach2023challenges</guid>
-  <description><![CDATA[<p><a href="https://infovis.fh-potsdam.de/atlas/#i:bach2023challenges"><img src="https://infovis.fh-potsdam.de/atlas/images/bach2023challenges.webp" alt="Challenges and Opportunities in Data Visualization Education: A Call to Action"/></a></p>
-<p>Benjamin Bach, Mandy Keck, Fateme Rajabiyazdi, Tatiana Losev, Isabel Meirelles, Jason Dykes, Robert S. Laramee, Mashael AlKadi, Christina Stoiber, Samuel Huron, Charles Perin, Luiz Morais, Wolfgang Aigner, Doris Kosminsky, Magdalena Boucher, Søren Knudsen, Areti Manataki, Jan Aerts, Uta Hinrichs, Jonathan C. Roberts, Sheelagh Carpendale</p>
-<p>IEEE Transactions on Visualization and Computer Graphics, 1–12, 2023</p>
-<blockquote>This paper is a call to action for research and discussion on data visualization education. As visualization evolves and spreads through our professional and personal lives, we need to understand how to support and empower a broad and diverse community of learners in visualization. Data Visualization is a diverse and dynamic discipline that combines knowledge from different fields, is tailored to suit diverse audiences and contexts, and frequently incorporates tacit knowledge. This complex nature leads to a series of interrelated challenges for data visualization education. Driven by a lack of consolidated knowledge, overview, and orientation for visualization education, the 21…</blockquote>
-<p><a href="https://infovis.fh-potsdam.de/atlas/#t:community">#community</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:design">#design</a> <a href="https://infovis.fh-potsdam.de/atlas/#t:education">#education</a></p>
-<p><strong><a href="https://viseducationchallenges.github.io/">https://viseducationchallenges.github.io/</a></strong></p>]]></description>
-  <enclosure url="https://infovis.fh-potsdam.de/atlas/images/bach2023challenges.webp" length="57994" type="image/webp"/>
-  <dc:creator>Benjamin Bach, Mandy Keck, Fateme Rajabiyazdi, Tatiana Losev, Isabel Meirelles, Jason Dykes, Robert S. Laramee, Mashael AlKadi, Christina Stoiber, Samuel Huron, Charles Perin, Luiz Morais, Wolfgang Aigner, Doris Kosminsky, Magdalena Boucher, Søren Knudsen, Areti Manataki, Jan Aerts, Uta Hinrichs, Jonathan C. Roberts, Sheelagh Carpendale</dc:creator>
-  <category>community</category><category>design</category><category>education</category>
 </item>
 
 </channel>

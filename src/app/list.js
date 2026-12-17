@@ -7,7 +7,7 @@ let _listItemElsCache = null;
 
 // Resize: recompute the tag sidebar (where there is one) and the map layout
 window.addEventListener('resize', () => {
-    if (_heightOnlyResizeOnTouch()) return;
+    if (_heightOnlyResizeOnTouch() || _modeSwitchAhead()) return;
     tagVis.invalidateSizes();
     _scheduleTagCloudUpdate(true);
     if (!_isPanelView()) update();
@@ -25,11 +25,15 @@ function _getListItemEl(id) {
     return null;
 }
 
-/** Helper: list thumb area, as an edge squared, so every thumb covers the same area whatever its aspect ratio. */
-function _listThumbArea(open = false) {
+const LIST_REST_AREA = 0.1;       // desktop: a resting image's area as a share of a resting grid image's, at the same window size
+
+/** Helper: list thumb area, as an edge squared, so every thumb covers the same area whatever its aspect ratio.
+ *  image: a resting image (not a placeholder), which on desktop follows the grid (LIST_REST_AREA). */
+function _listThumbArea(open = false, image = false) {
     // Mobile sets both edges in CSS (see --listThumbRest / --listThumbOpen). Elsewhere they are unset and read as 0.
     const cssEdge = _cssLengthPx(listView, open ? '--listThumbOpen' : '--listThumbRest');
     if (cssEdge > 0) return cssEdge * cssEdge;
+    if (!open && image) return LIST_REST_AREA * _gridRestArea();
     const isWide = window.matchMedia('(min-width: 1100px)').matches;
     const edge = open
         ? _clamp(Math.round(window.innerWidth * (isWide ? 0.1475 : 0.119)), 131, (isWide ? 344 : 246))
@@ -149,7 +153,7 @@ function _deselectListItemFromClick(itemEl, id) {
                         if (it) img.style.transition = it;
                     });
                 });
-            }, _cssMs('--listTrans') + 20);
+            }, _cssMs('--slowTrans') + 20);
         }
     }
 }
@@ -160,8 +164,11 @@ function _applyListThumbSize(itemEl) {
     const img = itemEl.querySelector('img.list-thumb');
     if (!img) return;
 
-    const nw = img.naturalWidth || parseFloat(img.dataset.nw) || 0;
-    const nh = img.naturalHeight || parseFloat(img.dataset.nh) || 0;
+    // The image's own pixel size (items.json) before the loaded file's. Each tier rounds its sides on its own, so the inline thumbnail, the small file and the full image differ slightly in aspect, and sizing from whichever had loaded let a late load (a lazy row a jump has just brought into view, which Safari loads well into the selection) move one side by a pixel. That restarted the one side's easing alone, and the image stretched until the other caught up.
+    const meta = imageMeta[itemEl.getAttribute('data-id')];
+    const own = !!(meta && meta.nw > 0 && meta.nh > 0);
+    const nw = own ? meta.nw : (img.naturalWidth || parseFloat(img.dataset.nw) || 0);
+    const nh = own ? meta.nh : (img.naturalHeight || parseFloat(img.dataset.nh) || 0);
     if (!(nw > 0 && nh > 0)) return;
 
     img.dataset.nw = nw;
@@ -171,7 +178,7 @@ function _applyListThumbSize(itemEl) {
     const isPlaceholder = itemEl.classList.contains('placeholder-img');
     // A selected placeholder takes a fixed edge when the mobile block sets one (one button across); otherwise placeholders take a share of the image area.
     const phEdge = (isPlaceholder && open) ? _cssLengthPx(listView, '--listThumbOpenPlaceholder') : 0;
-    const area = _listThumbArea(open) * (isPlaceholder ? (open ? 1/95 : 1/15) : 1);
+    let area = _listThumbArea(open, !isPlaceholder) * (isPlaceholder ? (open ? 1/190 : 1/30) : 1);
 
     // Respect available left-column width (prevents overlap into the text column)
     const rect = itemEl.getBoundingClientRect();
@@ -215,9 +222,13 @@ function _applyListThumbSize(itemEl) {
        what the tag preview lifts to --fg and back, and a blanket 'none' wrote that straight over the stylesheet's
        own easing, so the edge arrived and left in a single frame. Nothing is sized from it, so it cannot jitter. */
     const allowTrans = itemEl.classList.contains('selected') || itemEl.classList.contains('animating');
-    img.style.transition = allowTrans ? '' : 'border-color var(--uiHoverTrans) var(--uiEase)';
+    img.style.transition = allowTrans ? '' : 'border-color var(--quickTrans) var(--uiEase)';
 
+    // Desktop, selected: as in the grid, no larger than lets an image of the grid's fill ratio just fill the room beside the text, so every narrower image opens at the same area.
+    if (open && !isMobile && !isPlaceholder && colW > 0) area = Math.min(area, colW * colW / GRID_FILL_RATIO);
     let scale = Math.sqrt(area / (nw * nh));
+    // An image wider than the grid's fill ratio takes that ratio's width instead, as it does in the grid. Phones open a selected one to the full width.
+    if (!isPlaceholder && !(open && isMobile)) scale = Math.min(scale, Math.sqrt(area * GRID_FILL_RATIO) / nw);
     if (colW > 0 && (nw * scale) > colW) scale = colW / nw;
     // Open cap on both sides, set on mobile only (--listThumbOpenMax). Placeholders take their own edge below and skip it.
     if (open) {
@@ -388,7 +399,7 @@ function _easeMetaFlowHeightOut(itemEl) {
     _cancelMetaFlowEase(itemEl);
     itemEl.__metaFlowEl = target;
 
-    const D = _cssMs('--listTrans');
+    const D = _cssMs('--slowTrans');
     const delay = Math.round(D * 0.85);          // after the description has folded
     const durMs = Math.max(120, Math.round(D * 0.35));
 
@@ -476,23 +487,32 @@ function _syncListExtra(itemEl) {
     extra.style.maxHeight = 'none';
 }
 
-/** Re-measure a row once its type has finished easing. The meta offsets come from the title's height, which is still moving when a selection is made, so one pass at settle corrects them. */
+/** Re-measure a row once its type has finished easing, for the rare title or subtitle that wraps differently at the selected size than the prediction made at rest assumed. Waits for the transitions themselves rather than a fixed clock: on a busy main thread (Safari, with the jump scroll, the previous row's collapse and the curves all landing together) they start late, a timed pass then landed mid-flight, and the new --subOffset restarted the subtitle's whole transform, scale and all, on a fresh ease, so it went on growing well after the title had stopped. */
 function _settleListRowMetrics(itemEl) {
     if (!itemEl) return;
     const id = itemEl.getAttribute('data-id');
-    _after('list.metaSettle', () => {
+    const type = [itemEl.querySelector('.list-title'), itemEl.querySelector('.list-subtitle')].filter(Boolean);
+    const easing = () => type.some((node) => node.getAnimations().length > 0);
+    _after('list.metaSettle', () => _afterSettled('list.metaSettle', () => {
         if (!itemEl.isConnected || !itemEl.classList.contains('selected')) return;
         if (id && listSelectedId !== id) return;
         _updateListMetaOffset(itemEl);
-    }, UI_TRANS_MS + 40);
+    }, { busy: easing }), SLOW_MS);
 }
 
-/** Update the list meta offset for the current UI state, computed from layout dimensions and known CSS transform constants so the result is independent of animation timing: no getBoundingClientRect during transitions. */
-function _updateListMetaOffset(itemEl) {
+/** Write a px custom property only when it moves by half a pixel or more: each write retargets the transition that reads it. */
+function _setListRowPx(itemEl, prop, px) {
+    const cur = parseFloat(itemEl.style.getPropertyValue(prop));
+    if (Number.isFinite(cur) && Math.abs(cur - px) < 0.5) return;
+    itemEl.style.setProperty(prop, px.toFixed(1) + 'px');
+}
+
+/** Update the list meta offset for the current UI state, computed from layout dimensions and known CSS transform constants so the result is independent of animation timing: no getBoundingClientRect during transitions. With atRest, called just before .selected goes on, it predicts the selected geometry instead, so the transitions start toward their final values rather than being retargeted once they are under way. */
+function _updateListMetaOffset(itemEl, atRest = false) {
     if (!itemEl) return;
 
     // Clear on collapse
-    if (!itemEl.classList.contains('selected')) {
+    if (!atRest && !itemEl.classList.contains('selected')) {
         itemEl.style.removeProperty('--metaOffset');
         itemEl.style.removeProperty('--subOffset');
         return;
@@ -510,17 +530,22 @@ function _updateListMetaOffset(itemEl) {
     const BASE_META_MARGIN = (hasSubForBase ? 1.0 : 0) * rem; // .list-item.selected .list-meta base margin-top
     const DESIRED_GAP = hasSubForBase ? 4 : 0; // px, see note above
 
-    const titleH = title.offsetHeight;
+    // A selection eases title and subtitle from the resting size up to .list-main's, and every length in the type is in em, so the selected heights are the current ones scaled by that ratio. Scaled from the unrounded computed height and rounded once, as the selected row's offsetHeight will be, so the settle pass finds nothing to correct. Dividing by the CURRENT size keeps the prediction right for a row caught mid-collapse too. The resting gap is smaller than the selected one, but it only bounds titleExcess, which a row with a subtitle never reaches.
+    const grow = atRest
+        ? parseFloat(getComputedStyle(title.parentElement).fontSize) / parseFloat(getComputedStyle(title).fontSize)
+        : 1;
+    const heightOf = (node) => (atRest ? Math.round((parseFloat(getComputedStyle(node).height) || 0) * grow) : node.offsetHeight);
+    const titleH = heightOf(title);
     const hasSubtitle = subtitle && subtitle.offsetHeight > 0;
-    const subtitleH = hasSubtitle ? subtitle.offsetHeight : 0;
+    const subtitleH = hasSubtitle ? heightOf(subtitle) : 0;
     const subtitleGap = hasSubtitle
-        ? (subtitle.offsetTop - (title.offsetTop + titleH))
+        ? (subtitle.offsetTop - (title.offsetTop + title.offsetHeight)) * grow
         : 0;
 
     // Subtitle translateY: compensate for the title's downward scale overflow
     // so the visual gap between title and subtitle stays proportional.
     const subTranslateY = titleH * (SCALE - 1);
-    itemEl.style.setProperty('--subOffset', subTranslateY.toFixed(1) + 'px');
+    _setListRowPx(itemEl, '--subOffset', subTranslateY);
 
     // With transform-origin: left top, scale(1.35) extends content downward.
     let overflow;
@@ -533,7 +558,7 @@ function _updateListMetaOffset(itemEl) {
     }
 
     const offset = Math.max(0, overflow - BASE_META_MARGIN + DESIRED_GAP);
-    itemEl.style.setProperty('--metaOffset', offset.toFixed(1) + 'px');
+    _setListRowPx(itemEl, '--metaOffset', offset);
 }
 
 const __listExpandedDelta = Object.create(null);
@@ -629,7 +654,7 @@ function _quickScrollListTo(targetTop, durMs = 180, easeFn = null, onDone = null
 /* Set for the duration of a panel rebuild that is handing the reader back to where they were (the detail overlay closing). */
 let _panelRestoreY = null;
 
-function _scrollListToTop(durMs = 330) {
+function _scrollListToTop(durMs = MID_MS) {
     if (!listView) return;
     if (_panelRestoreY !== null) return;
     // Cancel any in-flight list scroll/anchor corrections so "top" wins.
@@ -677,6 +702,13 @@ function _scrollListToTop(durMs = 330) {
 }
 /** Anchor target that keeps a row vertically centred, as a function of the rect the caller has already measured this frame. */
 function _listCenterTargetTop(r, cr) {
+    /* Centred only while it fits. A row taller than the window cannot be: the arithmetic goes negative and the
+       clamp below used to put its top flush against the viewport's edge, which is where a long entry's title
+       ended up — readable, but with nothing above it, and a line or two of it lost on a shorter window. Past the
+       point where centring means anything, the row is top-aligned to the same band a click leaves one at, so the
+       title always opens with air above it. The grid's own scroll makes the same choice at the same threshold,
+       for the same reason: see _gridCardScrollTop. */
+    if (r.height > cr.height * 0.9) return _getListDesiredTop().desiredTop;
     return Math.max(0, (cr.height - r.height) / 2);
 }
 
@@ -954,6 +986,26 @@ function _parseCssMs(tok) {
     return isFinite(v) ? v : 0;
 }
 
+/** Put the selected row's large image in once the opening has really finished, with the file already fetched and
+ *  decoded by then. A fixed dur+80 clock failed in Safari two ways. The file was only requested when the clock
+ *  fired, so its fetch and decode fell at the tail of the motion. And Safari starts these transitions late after
+ *  a heavy click frame, so the clock could fire with the ease still running: the sharper bitmap then landed
+ *  mid-motion and read as a second animation kicking in. Now the detached preload (fetch and decode off the main
+ *  thread) starts at once, and the swap waits until neither row of a switch has a transition running and the
+ *  scroll anchor has let go, then goes in on a frame of its own. */
+function _upgradeListThumbWhenSettled(el, prevEl, img, id) {
+    if (_hasNoImage(id)) return;
+    const warm = _preloadTier(id, 'l').catch(() => {});
+    const rows = prevEl ? [el, prevEl] : [el];
+    const busy = () => _pending('list.anchorFrame')
+        || rows.some((row) => row.isConnected && row.getAnimations({ subtree: true }).length > 0);
+    _after('list.thumbUpgrade', () => _afterSettled('list.thumbUpgrade', () => {
+        warm.then(() => requestAnimationFrame(() => {
+            if (listSelectedId === id && img.isConnected) ensureImgTier(img, 'l');
+        }));
+    }, { busy, stepMs: 60, capMs: 2000 }), SLOW_MS - 100);
+}
+
 /** Get total (delay + duration) for the max-height transition of a list-extra block. */
 function _maxHeightTransitionMs(extraEl) {
     if (!extraEl) return 0;
@@ -991,11 +1043,9 @@ function _listBackgroundClear() {
         return true;
     }
     if (searchInput && searchInput.value && searchInput.value.trim()) {
-        searchInput.value = '';
-        document.body.classList.remove('search-has-query');
-        searchQuery = '';
-        searchScores = {};
-        searchBox.classList.remove('open');
+        _cancel('search.input');
+        _clearSearchState();   // search-open included, which otherwise kept the × on screen
+        searchInput.blur();
         renderList();
         _updateListHash(true, true);
         _updateDocTitle();
@@ -1011,7 +1061,7 @@ function _animateListFilterDeselecting() {
     // Same reason as _gridSetSelected: this is the list's combined close (selection plus the filter it sat in) and setListSelection's own toggle-off branch, which updates the ×, is not on this path.
     _updateCancelButton();
     _animateListFilter(prevSel
-        ? { anchorId: prevSel, deselectId: prevSel, holdMs: UI_TRANS_MS + 320 }
+        ? { anchorId: prevSel, deselectId: prevSel, holdMs: SLOW_MS + 320 }
         : undefined);
 }
 
@@ -1046,7 +1096,7 @@ function setListSelection(id, shouldScroll = false, animate = true, updateHash =
     // Mobile forces instant transitions for programmatic selection (shuffle, hash change, history, search jump); direct user scrolling is unaffected.
     if (isMobile) animate = false;
 
-    const dur = UI_TRANS_MS; // keep in sync with --listTrans
+    const dur = SLOW_MS; // keep in sync with --slowTrans
     const scrollAnim = !!animate;
     const instant = !animate;
 
@@ -1139,32 +1189,27 @@ function setListSelection(id, shouldScroll = false, animate = true, updateHash =
         const __collapsedH = el.getBoundingClientRect().height;
         __listCollapsedH[id] = __collapsedH;
 
+        // Prevent title/subtitle scaling from colliding with authors/source on multi-line items.
+        // Animated: predicted from the resting row BEFORE .selected goes on (the read above has just laid it out, so this costs no extra layout), so the subtitle's transform and the meta's margin set off toward their final values in the first frame. Measured a frame or two later, as they were, the title's font-size was still easing, and the correction then had to retarget both mid-flight.
+        if (!instant) {
+            _updateListMetaOffset(el, true);
+            _settleListRowMetrics(el);
+        }
+
         if (!instant) el.classList.add('animating');
         el.classList.add('selected');
 
-        // Prevent title/subtitle scaling from colliding with authors/source on multi-line items.
-        // Measure after styles apply; then nudge meta down as needed.
-        if (!instant) {
-            requestAnimationFrame(() => requestAnimationFrame(() => {
-                if (listSelectedId === id) _updateListMetaOffset(el);
-            }));
-            // Level 1 also eases the row's font-size back up on selection, so the pass above measures a title that is still growing. One re-measure at settle corrects it.
-            _settleListRowMetrics(el);
-        } else {
-            _updateListMetaOffset(el);
-        }
+        if (instant) _updateListMetaOffset(el);
 
         // The selected row gets the large tier, deferred until the open animation settles: swapping src at animation
         // start made Safari fetch and decode the larger bitmap while animating the thumb's dimensions, which was visibly
-        // choppy.
+        // choppy. See _upgradeListThumbWhenSettled for when "settled" is.
         const _selImg = isMobile ? null : el.querySelector('img.list-thumb');
         if (_selImg) {
             if (instant) {
                 ensureImgTier(_selImg, 'l');
             } else {
-                setTimeout(() => {
-                    if (listSelectedId === id) ensureImgTier(_selImg, 'l');
-                }, dur + 80);
+                _upgradeListThumbWhenSettled(el, isSwitch ? prevEl : null, _selImg, id);
             }
         }
 
@@ -1295,19 +1340,30 @@ function _listExtraHtml(it, __byId) {
         ? `<div class="list-tags">${it.tags.map(t => `<a class="list-tag" data-tag="${_esc(t)}" href="${_esc(_formatAddress({ view: 'list', t }))}">${_esc(t)}</a>`).join('')}</div>`
         : '';
 
-    const seeAlso = (it.links && it.links.length)
-        ? (() => {
-            const uniq = [...new Set(it.links)]
-                .map(x => (x || '').toString().trim())
-                .filter(id => id && id !== it.id && __byId[id]);
-            if (!uniq.length) return '';
-            const links = uniq.map(id => {
-                const t = (__byId[id] && __byId[id].shorttitle) ? __byId[id].shorttitle : id;
-                return `<a class="list-seealso-link" href="${_esc(_formatAddress({ view: 'list', i: id }))}" data-id="${_esc(id)}">${_esc(t)}</a>`;
-            }).join('');
-            return `<div class="list-seealso">${links}</div>`;
-        })()
-        : '';
+    /* Curated links under a dash, then the nearest neighbours under a bullet in prepare.js's order: the same set,
+       and the same order, as the ring the map would show for this item. */
+    const seeAlso = (() => {
+        const linked = [...new Set(it.links || [])]
+            .map(x => (x || '').toString().trim())
+            .filter(id => id && id !== it.id && __byId[id]);
+        const taken = new Set(linked);
+        const similar = (it.similar || [])
+            .map(e => (e && e.id) ? String(e.id) : '')
+            .filter(id => id && id !== it.id && __byId[id] && !taken.has(id));
+        if (!linked.length && !similar.length) return '';
+        const one = (id, isSimilar) => {
+            /* The whole title, subtitle and all, not the shorttitle the rest of the interface draws. Everywhere
+               else a title is accompanied by its own subtitle on the line under it, or sits on an item the reader
+               is already looking at; here it is a bare reference to something they are not, and the half before
+               the colon is often the half that says least — "Fluidly revealing information" against "A survey of
+               un/foldable data visualizations". */
+            const t = (__byId[id] && (__byId[id].title || __byId[id].shorttitle)) || id;
+            const cls = isSimilar ? 'list-seealso-link list-seealso-similar' : 'list-seealso-link';
+            return `<a class="${cls}" href="${_esc(_formatAddress({ view: 'list', i: id }))}" data-id="${_esc(id)}"><span class="title-text">${_esc(t)}</span></a>`;
+        };
+        const html = linked.map(id => one(id, false)).join('') + similar.map(id => one(id, true)).join('');
+        return `<div class="list-seealso">${html}</div>`;
+    })();
 
     const text = (it.textLines && it.textLines.length)
         ? (() => {
@@ -1351,10 +1407,11 @@ function _releaseListExtra(id) {
 
 function _listItemHtml(it) {
     const title = _esc(it.shorttitle);
+    const titleWords = `<span class="title-text">${title}</span>`;   // see _fillTitle
     // Inert until the row is selected: see .title-link.
     const titleHtml = it.url
-        ? `<a class="title-link" href="${_esc(it.url)}" target="_blank" rel="noopener noreferrer">${title}</a>`
-        : title;
+        ? `<a class="title-link" href="${_esc(it.url)}" target="_blank" rel="noopener noreferrer">${titleWords}</a>`
+        : titleWords;
     // The subtitle carries the same link as the title: see .title-link, which keeps both inert until the row is open.
     const subtitleInner = it.subtitle
         ? (it.url
@@ -1667,11 +1724,11 @@ function _animateListFilter(opts) {
     // yet, just build it.
     if (_listDomMode !== 'full' || !listView.querySelector('.list-item')) {
         renderList();
-        if (!opts.anchorId) _scrollListToTop(330);
+        if (!opts.anchorId) _scrollListToTop(MID_MS);
         return;
     }
 
-    const FOLD_MS = 460; // keep in sync with --listFoldTrans
+    const FOLD_MS = MID_MS; // keep in sync with --midTrans
     const reduce = _prefersReducedMotion();
     const byId = _getTagItemById();
     const nodes = Array.from(listView.querySelectorAll('.list-item'));
@@ -1741,8 +1798,8 @@ function _animateListFilter(opts) {
         }
     }
 
-    // Instant (still anchored) path: mobile, reduced-motion, or no survivor.
-    if (!anchor || reduce || isMobile) {
+    // Instant (still anchored) path: the phone page with its motion off, reduced-motion, or no survivor.
+    if (!anchor || reduce || _still()) {
         const aId = anchor ? anchor.getAttribute('data-id') : null;
         const t0a = anchor ? anchor.getBoundingClientRect().top : 0;
         if (dEl) {
@@ -1770,7 +1827,7 @@ function _animateListFilter(opts) {
                 if (Math.abs(c) > 0.5) listView.scrollTop = Math.max(0, listView.scrollTop + c);
             }
         } else if (!opts.anchorId) {
-            _scrollListToTop(330);
+            _scrollListToTop(MID_MS);
         }
         return;
     }
@@ -1792,7 +1849,7 @@ function _animateListFilter(opts) {
         _applyListThumbSize(dEl);
         const di = dEl.querySelector('img.list-thumb');
         if (di) setImgTier(di, 's');
-        setTimeout(() => dEl.classList.remove('animating'), UI_TRANS_MS + 60);
+        setTimeout(() => dEl.classList.remove('animating'), SLOW_MS + 60);
     }
 
     // Fold only rows that are or will be in the viewport and snap the rest: off-screen folds are invisible, the
@@ -1919,9 +1976,28 @@ function _animateListFilter(opts) {
         el.__foldDir = null;
         _clearFoldInline(el);
     }
+    // Rows snapped in near the anchor (Safari snaps every one above it) have never been laid out, so under content-visibility: auto they sit at contain-intrinsic-size in the synchronous correction below and take their real height a frame later, when the browser first renders them. Chrome and Firefox absorb that with scroll anchoring; Safari has none, so the anchor blipped until the next repin. Render these for real, and keep them so: handing an on-screen row back to auto can skip its paint for a frame.
+    if (snapEnter.length) {
+        let near = pinTop ? 0 : aIdx;
+        if (near === -1) {
+            const aDom = domIndex.get(anchor);
+            let best = Infinity;
+            for (let i = 0; i < afterVisible.length; i++) {
+                const d = Math.abs(domIndex.get(afterVisible[i]) - aDom);
+                if (d < best) { best = d; near = i; }
+            }
+        }
+        const reach = Math.ceil(vh * 1.5 / 48); // rows, at the shortest a row gets
+        const nearSet = new Set(afterVisible.slice(Math.max(0, near - reach), near + reach + 1));
+        for (let i = 0; i < snapEnter.length; i++) {
+            if (nearSet.has(snapEnter[i])) snapEnter[i].style.contentVisibility = 'visible';
+        }
+    }
 
-    // Measure (border-box, via .list-folding).
+    // Measure (border-box, via .list-folding). An enterer has never been laid out since display: none, so under content-visibility: auto it would measure at its contain-intrinsic-size: render it for real just for the reading, and hand it back to auto while it still sits at zero height and opacity, where the frame it may stay skipped can't be seen.
+    for (let i = 0; i < foldEnter.length; i++) foldEnter[i].style.contentVisibility = 'visible';
     for (let i = 0; i < foldEnter.length; i++) foldEnter[i].__foldTo = foldEnter[i].offsetHeight;
+    for (let i = 0; i < foldEnter.length; i++) foldEnter[i].style.removeProperty('content-visibility');
     for (let i = 0; i < foldLeave.length; i++) foldLeave[i].__foldFrom = foldLeave[i].offsetHeight;
 
     // START states (transition off).
@@ -2049,6 +2125,20 @@ if (listView) {
         if (window.location.hash !== h) history.pushState(null, '', h);
         _scrollListToYear(year, true, false);
     }, true);
+    /* Warm the row the pointer has just gone down on, in the tenth of a second or so before its click lands: the
+       detail block is built (and laid out, folded away at max-height 0) and the large image starts loading. The
+       click's frame is the one every opening transition starts from, and the heavier it is, the later Safari
+       starts them and the more of the first stretch of the ease is skipped. A press that turns into a drag costs
+       one built block, which _ensureListExtra's recency window releases like any other. */
+    listView.addEventListener('pointerdown', (e) => {
+        if (isMobile || e.button !== 0) return;
+        const row = e.target.closest('.list-item');
+        if (!row || row.classList.contains('selected')) return;
+        _ensureListExtra(row);
+        const id = row.getAttribute('data-id');
+        if (id && !_hasNoImage(id)) _preloadTier(id, 'l').catch(() => {});
+    }, { passive: true });
+
     listView.addEventListener('click', (e) => {
         let itemEl = e.target.closest('.list-item');
         // Outside the row's content band the empty side margins aren't the item, so treat those clicks as background (matching .row-hover's gating). Only for unselected rows: a selected row's text, tags and links legitimately extend past the band.
@@ -2083,7 +2173,7 @@ if (listView) {
             _updateCancelButton();
 
             _animateListFilter(prevSel
-                ? { anchorId: prevSel, deselectId: prevSel, holdMs: UI_TRANS_MS + 320 }
+                ? { anchorId: prevSel, deselectId: prevSel, holdMs: SLOW_MS + 320 }
                 : undefined);
 
             // Update URL (list semantics)
@@ -2170,7 +2260,7 @@ if (listView) {
 
 // Keep thumbnail sizing stable on resize
 window.addEventListener('resize', () => {
-    if (viewMode !== 'list' || !listView || _heightOnlyResizeOnTouch()) return;
+    if (viewMode !== 'list' || !listView || _heightOnlyResizeOnTouch() || _modeSwitchAhead()) return;
     const els = listView.querySelectorAll('.list-item');
     // Loop over matching DOM elements.
     for (const el of els) {
@@ -2184,9 +2274,21 @@ window.addEventListener('resize', () => {
 }, { passive: true });
 
 /** Switch UI into list view while preserving selection/search state. */
+/** The step through the map that a switch to the list or the grid takes from an open item or a search: the canvas
+ *  state underneath is left (forPanel on a phone), without writing the address, and the query the open item sat in,
+ *  which the monad keeps in searchQuery only, is put back in the box the panels read it from. The stagger-reveal
+ *  timers that step may have set would never fire with the view about to change, so they are cancelled, or
+ *  monad-stagger-hide lingers on the articles. */
+function _stepThroughMap(carryId) {
+    const carriedQ = (carryId && viewMode === 'monad') ? (searchQuery || '').trim() : '';
+    if (viewMode === 'monad' || viewMode === 'search') switchToMapView(false, true, false, isMobile);
+    if (carriedQ) _restoreCarriedQuery(carriedQ);
+    _cancel('monad.staggerReveal', 'monad.staggerRevealFrame');
+}
+
 function switchToListView(updateHash = true, push = true, carry = true) {
     // As switchToMapView and switchToMonadView do: a view change closes the info panel, without touching history: the switch below writes the address.
-    if (_infoOverlayRef && _infoOverlayRef.classList.contains('visible')) hideInfo(false);
+    if (infoIsOpen()) closeInfo(false);
     if (viewMode === 'grid') _exitGridView();
     // Stub-mode: clear monad cache since we may be leaving monad view.
     if (lightboxOpen) closeLightbox(true);
@@ -2194,7 +2296,6 @@ function switchToListView(updateHash = true, push = true, carry = true) {
     // Clean up pending monad-related reveal timers/classes
     _cancel('monad.relatedReveal');
     document.body.classList.remove('monad-related-hidden');
-    if (infoOverlay.classList.contains('visible')) hideInfo(false);
 
     /* Carry an active selection from the monad or the grid into the list, but only when the SWITCHER asked for the change. */
     const carryId = !carry ? null
@@ -2205,11 +2306,9 @@ function switchToListView(updateHash = true, push = true, carry = true) {
     // Leave monad/search canvas state, but keep the search input value as-is. updateHash is false on both legs, as
     // in switchToGridView: this is a step THROUGH the map, and letting it write pushed a bogus map entry into
     // history and overwrote the #list: hash that hash-driven callers had just navigated to.
-    if (viewMode === 'monad' || viewMode === 'search') {
-        switchToMapView(false, true, false, isMobile);
-    }
-    // The intermediate switchToMapView may have scheduled stagger-reveal timers that will never fire, since viewMode is about to become 'list': cancel them so monad-stagger-hide doesn't linger on articles.
-    _cancel('monad.staggerReveal', 'monad.staggerRevealFrame');
+    // The monad keeps its query in searchQuery only (it empties and hides the box), and the step through the map
+    // below drops that too: read it first and put it back in the box, which is what the list reads its query from.
+    _stepThroughMap(carryId);
 
     // Purge the LIVE map camera too, but only with no filter active. Nulling _savedMapCamera drops the snapshot
     // while zoom/panX/panY still hold the last map state, which a later list-to-monad entry would snapshot back and
@@ -2225,9 +2324,11 @@ function switchToListView(updateHash = true, push = true, carry = true) {
     if (listView._applyBodyScroller) listView._applyBodyScroller();
 
     const q = searchInput.value.trim();
+    // As in switchToGridView: where the box carries tags, "#tag" in it is the tag filter, not a search.
+    const isTagText = q.startsWith('#');
     document.body.classList.toggle('search-has-query', q.length > 0);
-    searchQuery = q;
-    searchScores = q.length >= 2 ? computeSearchScores(q) : {};
+    searchQuery = isTagText ? '' : q;
+    searchScores = (!isTagText && q.length >= 2) ? computeSearchScores(q) : {};
 
     // A carried selection keeps the filter it sits in (as from a filtered grid); only a filter that would hide it is lifted.
     if (carryId) {
@@ -2291,7 +2392,7 @@ function switchToListView(updateHash = true, push = true, carry = true) {
 }
 
 window.addEventListener('resize', () => {
-    if (_heightOnlyResizeOnTouch()) return;
+    if (_heightOnlyResizeOnTouch() || _modeSwitchAhead()) return;
     // Same reflow, different cause: a narrower window re-wraps the list and re-columns the grid, and without an anchor the reader's place moves with it. Short, since a resize lands in one frame rather than animating.
     _holdPanelAnchor(180);
     document.body.classList.add('notransition');
@@ -2323,3 +2424,28 @@ window.addEventListener('resize', () => {
     }, 150);
     tagVis.linksSettle(400);
 });
+
+/* ── Mode switch ─────────────────────────────────────────────────────────────
+   The list's part of starting the views afresh (see _coreResetForModeSwitch). The rows go, since each was sized and
+   classed for the old mode, and the next renderList builds them again; the curves canvas stays, as a rebuild keeps
+   it. */
+function _listResetForModeSwitch() {
+    _stopListAnchorScroll();
+    __listHoldToken++;
+    __listQuickScrollToken++;
+    __listAnchorUserAborted = false;
+    __deferListThumbSizing = false;
+    _panelRestoreY = null;
+    _listHoverRow = null;
+    listSelectedId = null;
+    listOrderIds = [];
+    _listDomMode = null;
+    _listItemElsCache = null;
+    _listExtraBuiltIds.length = 0;
+    for (const k in __listExpandedDelta) delete __listExpandedDelta[k];
+    for (const k in __listCollapsedH) delete __listCollapsedH[k];
+    if (listView) {
+        for (const el of [...listView.children]) if (el.id !== 'list-links') el.remove();
+        listView.removeAttribute('style');
+    }
+}

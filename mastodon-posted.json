@@ -1,0 +1,474 @@
+{
+    "lastDay": "2026-12-17",
+    "lastAt": "2026-12-17T11:00:29Z",
+    "posted": {
+        "mueller2021data": {
+            "id": "117382526072826058",
+            "at": "2026-10-04T12:00:08Z",
+            "title": "Data as Delight: Eating data",
+            "url": "https://datavis.social/@DataInDialogue/117382526072826058"
+        },
+        "fragapane2017stories": {
+            "id": "117387717279433287",
+            "at": "2026-10-05T10:00:16Z",
+            "title": "The Stories Behind a Line",
+            "url": "https://datavis.social/@DataInDialogue/117387717279433287"
+        },
+        "kiyada2025lives": {
+            "id": "117393380090035463",
+            "at": "2026-10-06T10:00:24Z",
+            "title": "The lives lost in Gaza: A closer look at those killed in the conflict so far",
+            "url": "https://datavis.social/@DataInDialogue/117393380090035463"
+        },
+        "oct7map2023mapping": {
+            "id": "117399041954608920",
+            "at": "2026-10-07T10:00:17Z",
+            "title": "Mapping the Massacres",
+            "url": "https://datavis.social/@DataInDialogue/117399041954608920"
+        },
+        "byman2023hamas": {
+            "id": "117399042010095349",
+            "at": "2026-10-07T10:00:18Z",
+            "title": "Hamas’s October 7 Attack: Visualizing the Data",
+            "url": "https://datavis.social/@DataInDialogue/117399042010095349"
+        },
+        "briones-rojas2021disclose": {
+            "id": "117404706845319520",
+            "at": "2026-10-08T10:00:56Z",
+            "title": "Disclose to Tell: a Data Design Framework for Alternative Narratives",
+            "url": "https://datavis.social/@DataInDialogue/117404706845319520"
+        },
+        "angeles-briones2019alternative": {
+            "id": "117404706910839055",
+            "at": "2026-10-08T10:00:57Z",
+            "title": "Alternative narratives visualization archive",
+            "url": "https://datavis.social/@DataInDialogue/117404706910839055"
+        },
+        "wadhwani2026people": {
+            "id": "117410368785486663",
+            "at": "2026-10-09T10:00:51Z",
+            "title": "The people holding up the internet",
+            "url": "https://datavis.social/@DataInDialogue/117410368785486663"
+        },
+        "gray2016ways": {
+            "id": "117416031003540906",
+            "at": "2026-10-10T10:00:49Z",
+            "title": "Ways of Seeing Data: Toward a Critical Literacy for Data Visualizations as Research Objects and Research Devices",
+            "url": "https://datavis.social/@DataInDialogue/117416031003540906"
+        },
+        "berger1972ways": {
+            "id": "117421691798381480",
+            "at": "2026-10-11T10:00:26Z",
+            "title": "Ways of Seeing",
+            "url": "https://datavis.social/@DataInDialogue/117421691798381480"
+        },
+        "bregman2026left": {
+            "id": "117427354024154289",
+            "at": "2026-10-12T10:00:25Z",
+            "title": "The left is in denial about AI. The consequences could be catastrophic",
+            "url": "https://datavis.social/@DataInDialogue/117427354024154289"
+        },
+        "fragapane2022iran": {
+            "id": "117433016532230574",
+            "at": "2026-10-13T10:00:28Z",
+            "title": "Iran protests",
+            "url": "https://datavis.social/@DataInDialogue/117433016532230574"
+        },
+        "pourkazemi2009iranian": {
+            "id": "117438680046496188",
+            "at": "2026-10-14T10:00:46Z",
+            "title": "The Iranian Internet",
+            "url": "https://datavis.social/@DataInDialogue/117438680046496188"
+        },
+        "roberts2011five": {
+            "id": "117444341254997709",
+            "at": "2026-10-15T10:00:29Z",
+            "title": "The Five Design-Sheet (FdS) approach for Sketching Information Visualization Designs",
+            "url": "https://datavis.social/@DataInDialogue/117444341254997709"
+        },
+        "cosley2008artlinks": {
+            "id": "117450006336308222",
+            "at": "2026-10-16T10:01:12Z",
+            "title": "ArtLinks: fostering social awareness and reflection in museums",
+            "url": "https://datavis.social/@DataInDialogue/117450006336308222"
+        },
+        "srivastava2026impact": {
+            "id": "117455680689994897",
+            "at": "2026-10-17T10:04:15Z",
+            "title": "The Impact of Uncertainty Visualization on Trust in Thematic Maps",
+            "url": "https://datavis.social/@DataInDialogue/117455680689994897"
+        },
+        "hil2022visualizing": {
+            "id": "117461363109361754",
+            "at": "2026-10-18T10:09:22Z",
+            "title": "Visualizing Complexity: Modular Information Design Handbook",
+            "url": "https://datavis.social/@DataInDialogue/117461363109361754"
+        },
+        "allen2021conventions": {
+            "id": "117466989935429795",
+            "at": "2026-10-19T10:00:21Z",
+            "title": "The conventions and politics of migration data visualizations",
+            "url": "https://datavis.social/@DataInDialogue/117466989935429795"
+        },
+        "meyer2019criteria": {
+            "id": "117472654163778946",
+            "at": "2026-10-20T10:00:50Z",
+            "title": "Criteria for Rigor in Visualization Design Study",
+            "url": "https://datavis.social/@DataInDialogue/117472654163778946"
+        },
+        "bostock2020observable": {
+            "id": "117478316631586841",
+            "at": "2026-10-21T10:00:52Z",
+            "title": "Observable: The modern data visualization platform",
+            "url": "https://datavis.social/@DataInDialogue/117478316631586841"
+        },
+        "sedlmair2012design": {
+            "id": "117483978893326434",
+            "at": "2026-10-22T10:00:52Z",
+            "title": "Design Study Methodology: Reflections from the Trenches and the Stacks",
+            "url": "https://datavis.social/@DataInDialogue/117483978893326434"
+        },
+        "panagiotidou2022implicit": {
+            "id": "117489638804649722",
+            "at": "2026-10-23T10:00:15Z",
+            "title": "Implicit Error, Uncertainty and Confidence in Visualization: an Archaeological Case Study",
+            "url": "https://datavis.social/@DataInDialogue/117489638804649722"
+        },
+        "mccurdy2019framework": {
+            "id": "117495301357557718",
+            "at": "2026-10-24T10:00:19Z",
+            "title": "A Framework for Externalizing Implicit Error Using Visualization",
+            "url": "https://datavis.social/@DataInDialogue/117495301357557718"
+        },
+        "xiong2023seeing": {
+            "id": "117501201893326809",
+            "at": "2026-10-25T11:00:54Z",
+            "title": "Seeing What You Believe or Believing What You See? Belief Biases Correlation Estimation",
+            "url": "https://datavis.social/@DataInDialogue/117501201893326809"
+        },
+        "agafonkin2011leaflet": {
+            "id": "117506864415321101",
+            "at": "2026-10-26T11:00:57Z",
+            "title": "Leaflet: an open-source JavaScript library for mobile-friendly interactive maps",
+            "url": "https://datavis.social/@DataInDialogue/117506864415321101"
+        },
+        "anthony2021light": {
+            "id": "117512525416021808",
+            "at": "2026-10-27T11:00:37Z",
+            "title": "All Light, Expanded: Interactive Companion",
+            "url": "https://datavis.social/@DataInDialogue/117512525416021808"
+        },
+        "leclercq2026circular": {
+            "id": "117518187413837851",
+            "at": "2026-10-28T11:00:32Z",
+            "title": "Circular Communities: Learning from Global Practices using the Circular Value Flower",
+            "url": "https://datavis.social/@DataInDialogue/117518187413837851"
+        },
+        "groeger2017when": {
+            "id": "117523849821977667",
+            "at": "2026-10-29T11:00:34Z",
+            "title": "When the Designer Shows Up In the Design",
+            "url": "https://datavis.social/@DataInDialogue/117523849821977667"
+        },
+        "bostock2011d3": {
+            "id": "117529511342499970",
+            "at": "2026-10-30T11:00:22Z",
+            "title": "D3: Data-Driven Documents",
+            "url": "https://datavis.social/@DataInDialogue/117529511342499970"
+        },
+        "munzner2009nested": {
+            "id": "117535175240998216",
+            "at": "2026-10-31T11:00:46Z",
+            "title": "A Nested Model for Visualization Design and Validation",
+            "url": "https://datavis.social/@DataInDialogue/117535175240998216"
+        },
+        "shneiderman1996eyes": {
+            "id": "117540836904715135",
+            "at": "2026-11-01T11:00:36Z",
+            "title": "The Eyes Have It: A Task by Data Type Taxonomy for Information Visualizations",
+            "url": "https://datavis.social/@DataInDialogue/117540836904715135"
+        },
+        "hornbaek2011notion": {
+            "id": "117546497624329502",
+            "at": "2026-11-02T11:00:12Z",
+            "title": "The notion of overview in information visualization",
+            "url": "https://datavis.social/@DataInDialogue/117546497624329502"
+        },
+        "serra2020atlante": {
+            "id": "117552161996873944",
+            "at": "2026-11-03T11:00:43Z",
+            "title": "Atlante Calvino: Literature and Visualization",
+            "url": "https://datavis.social/@DataInDialogue/117552161996873944"
+        },
+        "larochelle2017queering": {
+            "id": "117557823416664360",
+            "at": "2026-11-04T11:00:30Z",
+            "title": "Queering the Map",
+            "url": "https://datavis.social/@DataInDialogue/117557823416664360"
+        },
+        "kirby2021queering": {
+            "id": "117563965300657097",
+            "at": "2026-11-05T13:02:28Z",
+            "title": "Queering the Map: Stories of love, loss and (be) longing within a digital cartographic archive",
+            "url": "https://datavis.social/@DataInDialogue/117563965300657097"
+        },
+        "law1988picturing": {
+            "id": "117569423310960061",
+            "at": "2026-11-06T12:10:30Z",
+            "title": "On the art of representation: notes on the politics of visualisation",
+            "url": "https://datavis.social/@DataInDialogue/117569423310960061"
+        },
+        "krautli2013known": {
+            "id": "117575036778850532",
+            "at": "2026-11-07T11:58:05Z",
+            "title": "Known Unknowns: Representing Uncertainty in Historical Time",
+            "url": "https://datavis.social/@DataInDialogue/117575036778850532"
+        },
+        "hinrichs2016speculative": {
+            "id": "117580471362727354",
+            "at": "2026-11-08T11:00:10Z",
+            "title": "Speculative Practices: Utilizing InfoVis to Explore Untapped Literary Collections",
+            "url": "https://datavis.social/@DataInDialogue/117580471362727354"
+        },
+        "ehmel2021topography": {
+            "id": "117586136948995331",
+            "at": "2026-11-09T11:01:00Z",
+            "title": "Topography of Violence: Considerations for Ethical and Collaborative Visualization Design",
+            "url": "https://datavis.social/@DataInDialogue/117586136948995331"
+        },
+        "bounegru2016narrating": {
+            "id": "117591798870169160",
+            "at": "2026-11-10T11:00:54Z",
+            "title": "Narrating Networks: Exploring the affordances of networks as storytelling devices in journalism",
+            "url": "https://datavis.social/@DataInDialogue/117591798870169160"
+        },
+        "defilippo2025palestinian": {
+            "id": "117597506732834512",
+            "at": "2026-11-11T11:12:29Z",
+            "title": "Palestinian Poppy",
+            "url": "https://datavis.social/@DataInDialogue/117597506732834512"
+        },
+        "defilippo2013poppy": {
+            "id": "117597506797112815",
+            "at": "2026-11-11T11:12:30Z",
+            "title": "Poppy Field - Visualising War Fatalities",
+            "url": "https://datavis.social/@DataInDialogue/117597506797112815"
+        },
+        "wei2026epistemic": {
+            "id": "117603121774047594",
+            "at": "2026-11-12T11:00:28Z",
+            "title": "Epistemic Tensions: Reframing A Visualization Co-Design through Entanglement Theory",
+            "url": "https://datavis.social/@DataInDialogue/117603121774047594"
+        },
+        "losev2026values": {
+            "id": "117608804015169719",
+            "at": "2026-11-13T11:05:32Z",
+            "title": "The Values of Visualization: Nurturing a Reflective Community of Practice with Critical Visualization Activities",
+            "url": "https://datavis.social/@DataInDialogue/117608804015169719"
+        },
+        "dignazio2018creative": {
+            "id": "117614447081600614",
+            "at": "2026-11-14T11:00:38Z",
+            "title": "Creative Data Literacy: A Constructionist Approach to Teaching Information Visualization",
+            "url": "https://datavis.social/@DataInDialogue/117614447081600614"
+        },
+        "kusnick2026survey": {
+            "id": "117620109958991626",
+            "at": "2026-11-15T11:00:47Z",
+            "title": "A survey on visualization-based storytelling in digital humanities and cultural heritage",
+            "url": "https://datavis.social/@DataInDialogue/117620109958991626"
+        },
+        "drucker2022heterochronologies": {
+            "id": "117625772232133130",
+            "at": "2026-11-16T11:00:46Z",
+            "title": "Heterochronologies: a platform for correlation and research in temporal graphics",
+            "url": "https://datavis.social/@DataInDialogue/117625772232133130"
+        },
+        "syeda2020design": {
+            "id": "117631432854892420",
+            "at": "2026-11-17T11:00:21Z",
+            "title": "Design Study \"Lite\" Methodology: Expediting Design Studies and Enabling the Synergy of Visualization Pedagogy and Socia…",
+            "url": "https://datavis.social/@DataInDialogue/117631432854892420"
+        },
+        "hullman2020authors": {
+            "id": "117637096722560634",
+            "at": "2026-11-18T11:00:44Z",
+            "title": "Why Authors Don’t Visualize Uncertainty",
+            "url": "https://datavis.social/@DataInDialogue/117637096722560634"
+        },
+        "cairo2026open": {
+            "id": "117642759088188185",
+            "at": "2026-11-19T11:00:45Z",
+            "title": "Open Visualization Academy",
+            "url": "https://datavis.social/@DataInDialogue/117642759088188185"
+        },
+        "cutura2020druidjs": {
+            "id": "117648419373622958",
+            "at": "2026-11-20T11:00:14Z",
+            "title": "DRUIDjs — A JavaScript Library for Dimensionality Reduction",
+            "url": "https://datavis.social/@DataInDialogue/117648419373622958"
+        },
+        "zein2025gaza": {
+            "id": "117654083383969866",
+            "at": "2026-11-21T11:00:40Z",
+            "title": "Gaza Lives: Resisting Cultural Genocide",
+            "url": "https://datavis.social/@DataInDialogue/117654083383969866"
+        },
+        "loh2025rejecting": {
+            "id": "117659746482792710",
+            "at": "2026-11-22T11:00:52Z",
+            "title": "Rejecting Colonial Practices in Data Storytelling",
+            "url": "https://datavis.social/@DataInDialogue/117659746482792710"
+        },
+        "weston2025bird": {
+            "id": "117665406639732721",
+            "at": "2026-11-23T11:00:19Z",
+            "title": "Bird migration is changing. What does this reveal about our planet?",
+            "url": "https://datavis.social/@DataInDialogue/117665406639732721"
+        },
+        "losev2025data": {
+            "id": "117671071526515854",
+            "at": "2026-11-24T11:00:59Z",
+            "title": "Data visualization as a social-relational approach in research & design",
+            "url": "https://datavis.social/@DataInDialogue/117671071526515854"
+        },
+        "elli2020tied": {
+            "id": "117676732528722181",
+            "at": "2026-11-25T11:00:39Z",
+            "title": "Tied in Knots: A Case Study on Anthropographic Data Visualization About Sexual Harassment in the Academy",
+            "url": "https://datavis.social/@DataInDialogue/117676732528722181"
+        },
+        "perez-messina2026from": {
+            "id": "117682395398372632",
+            "at": "2026-11-26T11:00:47Z",
+            "title": "From Data to Ficta: A Critical Reflection on Visual Analytics in the Age of Generative Models",
+            "url": "https://datavis.social/@DataInDialogue/117682395398372632"
+        },
+        "stefaner2026hidden": {
+            "id": "117688056000775849",
+            "at": "2026-11-27T11:00:21Z",
+            "title": "A hidden infrastructure: Mycorrhizal Infrastructure Map",
+            "url": "https://datavis.social/@DataInDialogue/117688056000775849"
+        },
+        "yee2015visual": {
+            "id": "117693718084413824",
+            "at": "2026-11-28T11:00:18Z",
+            "title": "A Visual Introduction to Machine Learning",
+            "url": "https://datavis.social/@DataInDialogue/117693718084413824"
+        },
+        "stefaner2011better": {
+            "id": "117699383087115576",
+            "at": "2026-11-29T11:00:59Z",
+            "title": "Better Life Index",
+            "url": "https://datavis.social/@DataInDialogue/117699383087115576"
+        },
+        "albrecht2023artificial": {
+            "id": "117705042225991714",
+            "at": "2026-11-30T11:00:10Z",
+            "title": "Artificial Worldviews",
+            "url": "https://datavis.social/@DataInDialogue/117705042225991714"
+        },
+        "badger2018extensive": {
+            "id": "117710707637155380",
+            "at": "2026-12-01T11:00:58Z",
+            "title": "Extensive Data Shows Punishing Reach of Racism for Black Boys",
+            "url": "https://datavis.social/@DataInDialogue/117710707637155380"
+        },
+        "conlen2018beginners": {
+            "id": "117716747000097365",
+            "at": "2026-12-02T12:36:51Z",
+            "title": "The Beginner's Guide to Dimensionality Reduction: Explore the methods that data scientists use to visualize high-dimens…",
+            "url": "https://datavis.social/@DataInDialogue/117716747000097365"
+        },
+        "cummins2014blood": {
+            "id": "117722029742710442",
+            "at": "2026-12-03T11:00:20Z",
+            "title": "Blood Swept Lands and Seas of Red",
+            "url": "https://datavis.social/@DataInDialogue/117722029742710442"
+        },
+        "krautli2016brittens": {
+            "id": "117727692477602926",
+            "at": "2026-12-04T11:00:26Z",
+            "title": "Britten's Poets",
+            "url": "https://datavis.social/@DataInDialogue/117727692477602926"
+        },
+        "keeling1976atmospheric": {
+            "id": "117733373929058534",
+            "at": "2026-12-05T11:05:18Z",
+            "title": "Atmospheric carbon dioxide variations at Mauna Loa Observatory, Hawaii",
+            "url": "https://datavis.social/@DataInDialogue/117733373929058534"
+        },
+        "tsing2021feral": {
+            "id": "117739019201888318",
+            "at": "2026-12-06T11:00:58Z",
+            "title": "Feral Atlas: The More-Than-Human Anthropocene",
+            "url": "https://datavis.social/@DataInDialogue/117739019201888318"
+        },
+        "goodfriend2026anatomy": {
+            "id": "117744678132842042",
+            "at": "2026-12-07T11:00:07Z",
+            "title": "Anatomy Of An AI Kill Chain",
+            "url": "https://datavis.social/@DataInDialogue/117744678132842042"
+        },
+        "stefaner2016project": {
+            "id": "117750341341580710",
+            "at": "2026-12-08T11:00:20Z",
+            "title": "Project Ukko — visualizing seasonal wind predictions",
+            "url": "https://datavis.social/@DataInDialogue/117750341341580710"
+        },
+        "stamen2013surging": {
+            "id": "117756005080385419",
+            "at": "2026-12-09T11:00:42Z",
+            "title": "Surging Seas: Risk Zone Map",
+            "url": "https://datavis.social/@DataInDialogue/117756005080385419"
+        },
+        "cruxen2025data": {
+            "id": "117761680069271194",
+            "at": "2026-12-10T11:03:55Z",
+            "title": "Data Against Feminicide",
+            "url": "https://datavis.social/@DataInDialogue/117761680069271194"
+        },
+        "humboldt1807chimborazo": {
+            "id": "117767327631439295",
+            "at": "2026-12-11T11:00:10Z",
+            "title": "Cross-section of the Chimborazo",
+            "url": "https://datavis.social/@DataInDialogue/117767327631439295"
+        },
+        "pruekcharoen2026plasmatic": {
+            "id": "117772990133575356",
+            "at": "2026-12-12T11:00:13Z",
+            "title": "Plasmatic Visualization: Visceral Attunement to Environmental Data",
+            "url": "https://datavis.social/@DataInDialogue/117772990133575356"
+        },
+        "hart2014parable": {
+            "id": "117778652610332012",
+            "at": "2026-12-13T11:00:16Z",
+            "title": "Parable of the Polygons - a playable post on the shape of society",
+            "url": "https://datavis.social/@DataInDialogue/117778652610332012"
+        },
+        "minard1869napoleons": {
+            "id": "117784316475553115",
+            "at": "2026-12-14T11:00:40Z",
+            "title": "Napoleon's March to Moscow: Figurative Map of the successive losses in men of the French Army in the Russian campaign 1…",
+            "url": "https://datavis.social/@DataInDialogue/117784316475553115"
+        },
+        "rahman2026designing": {
+            "id": "117789978818521790",
+            "at": "2026-12-15T11:00:40Z",
+            "title": "Designing Annotations in Visualization: Considerations from Visualization Practitioners and Educators",
+            "url": "https://datavis.social/@DataInDialogue/117789978818521790"
+        },
+        "houtum2024free": {
+            "id": "117795641530444176",
+            "at": "2026-12-16T11:00:46Z",
+            "title": "Free the Map: From Atlas to Hermes: A New Cartography of Borders and Migration",
+            "url": "https://datavis.social/@DataInDialogue/117795641530444176"
+        },
+        "kleymann2021towards": {
+            "id": "117801302701775564",
+            "at": "2026-12-17T11:00:29Z",
+            "title": "Towards hermeneutic visualization in digital literary studies",
+            "url": "https://datavis.social/@DataInDialogue/117801302701775564"
+        }
+    }
+}

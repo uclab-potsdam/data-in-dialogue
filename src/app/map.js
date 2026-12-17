@@ -20,13 +20,11 @@ function _netScheduleGraceRedraw(until) {
 
 /* ── NetVis canvas (background) ─────────────────────────────────────────────
    Draws gray edges between items linked via item.links (an array of ids). */
-let _netCanvas = document.getElementById('netvis');
-// No net vis on mobile (see the mode in index.html); it also saves memory and CPU on iOS Safari.
-if (isMobile && _netCanvas) {
-    try { _netCanvas.remove(); } catch (e) { if (_netCanvas.parentNode) _netCanvas.parentNode.removeChild(_netCanvas); }
-    _netCanvas = null;
-}
-const _netCtx = _netCanvas ? _netCanvas.getContext('2d') : null;
+const _netCanvas = document.getElementById('netvis');
+const _netCtx2d = _netCanvas ? _netCanvas.getContext('2d') : null;
+/* Drawn in both modes: on the phone page too, on its map (an open item there is a page of its own, and the canvas is
+   hidden behind it, see _netIsHardSuspended and the stylesheet). _netCtx is what every drawing path checks first. */
+let _netCtx = _netCtx2d;
 
 let _netKeepUntil = 0;
 let _netNeedsDraw = true;
@@ -67,7 +65,11 @@ const _netMotionDone = (e) => {
     if (!set) return;
     set.delete(e.propertyName);
     if (!set.size) _netMotions.delete(t);
-    if (!_netMotions.size) _netMotionSince = 0;
+    if (!_netMotions.size) {
+        _netMotionSince = 0;
+        // The last of a phone's move: the lines can come back now rather than at the next look.
+        if (_netPhoneMoveHeld) _netUpdateSuspendedClass();
+    }
 };
 document.addEventListener('transitionend', _netMotionDone, true);
 document.addEventListener('transitioncancel', _netMotionDone, true);
@@ -98,6 +100,8 @@ function _netGetRootCSCache() {
         fg2: (rootCS.getPropertyValue('--fg2') || '').trim() || '',
         gray: (rootCS.getPropertyValue('--gray') || '').trim() || 'gray',
         midgray: (rootCS.getPropertyValue('--midgray') || '').trim() || '',
+        // What every view draws its lines in at rest (see --line in the stylesheet).
+        line: (rootCS.getPropertyValue('--line') || '').trim() || (rootCS.getPropertyValue('--gray') || '').trim() || 'gray',
         lineWidth: Math.max(0.5, fontSize * 0.1),
     };
     return _netRootCSCache;
@@ -144,7 +148,7 @@ function _netUpdateHover(now) {
 
     if (_netHoverId) {
         // Duration driven by the JS constant (synced to CSS at boot by _syncUiCssVars).
-        const durationMs = UI_HOVER_MS || 100;
+        const durationMs = QUICK_MS || 100;
 
         const step = dt / durationMs;
         if (_netHoverTarget > _netHoverT) _netHoverT = Math.min(_netHoverTarget, _netHoverT + step);
@@ -226,6 +230,60 @@ function _netSetHover(id, on) {
     _netRequestDraw(0);
 }
 
+/** Whether an item's text, centred under its image, can run into the strip the tag pane washes over: the wash
+ *  itself (the ::before's width) or the chips, which overflow it to the right (_tagSidebarW, the pane's working
+ *  width). The label's resting rect is read, and half its width again is allowed for the hover's own scale-up.
+ *  Three rect reads at most, once per hover; no sidebar, nothing to reach. */
+function _labelReachesPane(article) {
+    if (!document.body.classList.contains('has-tag-sidebar')) return false;
+    const sb = document.getElementById('tag-sidebar');
+    if (!sb) return false;
+    const wash = parseFloat(getComputedStyle(sb, '::before').width) || 0;
+    const reach = sb.getBoundingClientRect().left + Math.max(wash, typeof _tagSidebarW === 'number' ? _tagSidebarW : 0);
+    const labels = article.querySelectorAll('h2, h3, .detail-fields');
+    for (let i = 0; i < labels.length; i++) {
+        const r = labels[i].getBoundingClientRect();
+        if (r.width > 0 && r.left - r.width * 0.5 < reach) return true;
+    }
+    return false;
+}
+
+/* Taking up an article: the room its title actually needs, and the mark that says one is being read.
+   The lines under a title are placed from its height, and theirs assumes a single line (3.3rem); a hovered title
+   is free to wrap, and a second line used to run straight through the subtitle. Measured on the frame after the
+   hover lands, since it is the hover that lets it wrap, and the padding at its foot is left out — that is the
+   knock-out halo's room and draws nothing. One element per hover.
+   The body class is what lets that one article climb past the tag pane: see the z-index rules in the stylesheet. */
+function _setHoveredArticle(article) {
+    if (!article) return;
+    /* The climb over the tag pane (see THE ITEM BEING READ in the stylesheet) is asked for only when this item's
+       text can actually reach the pane. It is paid for by dropping main's stacking context, and Safari answers
+       that by re-ordering the paint of every item on the map: ~150ms on the resting overview with all 411 on
+       screen, one frame longer than the chips' own 200ms fade, so the fade that answers the same hover (the item
+       peek, tag.js) landed in a single step there. Chrome and Firefox take the flip in stride. A zoomed or
+       filtered map has far fewer items painted and was never slow. */
+    document.body.classList.toggle('item-over-pane', _labelReachesPane(article));
+    /* A silhouette under the pointer is a press that would drop the tag, so the tag says so before the press: the
+       same strike-through the chip wears when the pointer is on the chip itself, because the two do the same thing
+       from opposite ends. */
+    document.body.classList.toggle('ghost-hovering', article.classList.contains('monad-ghost'));
+    const h2 = article.querySelector('h2');
+    if (!h2) return;
+    _onFrame('hover.labelH', function () {
+        if (!article.isConnected) return;
+        const pb = parseFloat(getComputedStyle(h2).paddingBottom) || 0;
+        const h = h2.scrollHeight - pb;
+        if (h > 0) article.style.setProperty('--h2-stack-h', h.toFixed(1) + 'px');
+    });
+}
+
+/** Put it down again: back to the one-line assumption, so a title that is cut short does not hold the old room
+ *  open, and back under the pane. */
+function _clearHoveredArticle(article) {
+    document.body.classList.remove('ghost-hovering', 'item-over-pane');
+    if (article) article.style.removeProperty('--h2-stack-h');
+}
+
 /** Attach delegated hover listeners (pointer-based, works for mouse/pen). */
 (function _netInitHoverDelegation() {
     if (!_netCtx) return;
@@ -239,6 +297,7 @@ function _netSetHover(id, on) {
         if (id !== rel) {
             _netSetHover(id, true);
             _stubHoverReveal(id);
+            _setHoveredArticle(e.target.closest('article'));
             if (typeof _setItemPeek === 'function') _setItemPeek(id);
         }
     }, true);
@@ -250,6 +309,7 @@ function _netSetHover(id, on) {
         if (id !== rel) {
             _netSetHover(id, false);
             _stubHoverRelease(id);
+            _clearHoveredArticle(e.target.closest('article'));
             if (typeof _setItemPeek === 'function') _setItemPeek('');
         }
     }, true);
@@ -308,10 +368,32 @@ function _netResizeIfNeeded() {
     _netCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
+/* Stands for "no endpoint is needed this frame": one frozen empty set rather than a new one per draw. */
+const _NET_NO_IDS = new Set();
+
+/** A phone's map in an animated move (a zoom-out, a filter applied or cleared, a recentring): the lines step out
+ *  for its length and are drawn afresh once it has settled. Tracking them through the move costs a live rect read
+ *  per linked item per frame, a forced layout each, on the device least able to spare it while hundreds of
+ *  transitions run, and lines a phone's screen shows at that size add little while everything is moving. A pan or
+ *  a pinch (body.notransition) is not a move in this sense: there the lines follow the finger. */
+let _netPhoneMoveHeld = false;
+function _netPhoneMoveSuspended() {
+    if (!isMobile || (viewMode !== 'map' && viewMode !== 'search')) return (_netPhoneMoveHeld = false);
+    const b = document.body.classList;
+    if (b.contains('zoom-animating') || b.contains('animated')) return (_netPhoneMoveHeld = true);
+    /* The classes come off on a timer, and the items that joined the move late (coming on screen, say) are still
+       finishing: held until their transitions have ended too, or the lines came back for the last stretch and
+       tracked it at full cost. Never started by motion alone, so a stray transition does not take the lines away. */
+    if (_netPhoneMoveHeld && _netMotionRunning()) return true;
+    return (_netPhoneMoveHeld = false);
+}
+
 /** Heavy UI states where NetVis must not draw at all: the canvas is forced to opacity 0 by dedicated CSS rules, so drawing is wasted.
  *  `animated` and `zoom-animating` are NOT hard-suspend signals: during those the draw loop falls back to getBoundingClientRect so the lines track the CSS-interpolated transforms rather than the already-snapped _tx/_ty. */
 function _netIsHardSuspended() {
     const b = document.body;
+    if (isMobile && b.classList.contains('monad-view')) return true;   // a phone's item detail: nothing to draw behind it
+    if (_netPhoneMoveSuspended()) return true;
     if (b.classList.contains('list-view')) return true;
     if (b.classList.contains('grid-view')) return true;
     if (b.classList.contains('lightbox-active')) return true;
@@ -389,6 +471,8 @@ function _netScheduleFinalDraw() {
 function _netUpdateSuspendedClass() {
     if (!_netCtx) return;
     const t = _netIsHardSuspended();
+    // A phone's move can outlast its classes (_netPhoneMoveSuspended), and nothing on the body reports when it ends.
+    if (t && _netPhoneMoveHeld) _after('net.moveTail', _netUpdateSuspendedClass, 120);
     if (_netPrevTransitioning === t) {
         // A class changed without hard-suspending: seed a draw so the self-rearming interaction loop starts up.
         if (!t && _netIsInteracting()) _netRequestDraw(0);
@@ -462,7 +546,9 @@ function _netDrawFrame() {
 
     // Clear/skip when hidden
     if (!_netShouldDraw()) {
-        _netCtx.clearRect(0, 0, _netW, _netH);
+        /* Except on the way into a phone's move, where the last frame is left for the canvas's opacity to carry
+           out (body.netvis-suspended) rather than the lines vanishing in one step; the end of the move redraws. */
+        if (!_netPhoneMoveSuspended()) _netCtx.clearRect(0, 0, _netW, _netH);
         // Drop any keep-window; we'll redraw when visible again.
         _netKeepUntil = 0;
         return;
@@ -474,7 +560,7 @@ function _netDrawFrame() {
     _netCtx.lineWidth = rcs.lineWidth;
 
     // Colors
-    const lineCol = rcs.gray;
+    const lineCol = rcs.line;
     // midgray sits between --gray and the foreground, so the highlight reads correctly in both colour schemes.
     const hoverLineCol = rcs.midgray || lineCol;
 
@@ -519,9 +605,34 @@ function _netDrawFrame() {
         _onFrame('net.draw', _netDrawFrame);
     }
 
+    /* Which endpoints this frame can actually use. The map joins any linked pair, so there every linked item is a
+       candidate and this stays null. The detail view does not: it draws the open item's own links and nothing else
+       (see the monadSelId branch below), so measuring the rest is pure cost — and in the fallback that cost is a
+       forced layout each, every frame, for positions the draw then throws away. For a typical item this is the
+       difference between measuring 168 articles and measuring two.
+       Skipping them also skips the offset-cache refresh below, which is safe: the fast path seeds a missing offset
+       lazily, and coming to rest bumps the epoch and re-seeds everything anyway. */
+    let neededIds = null;
+    if (viewMode === 'monad' && selectedMonadId) {
+        const _selIt = (_selectedMonadItem && _selectedMonadItem.id === selectedMonadId)
+            ? _selectedMonadItem
+            : _getTagItemById()[selectedMonadId];
+        neededIds = new Set();
+        neededIds.add(selectedMonadId);
+        if (_selIt && Array.isArray(_selIt.links)) {
+            for (let j = 0; j < _selIt.links.length; j++) {
+                if (_selIt.links[j]) neededIds.add(_selIt.links[j]);
+            }
+        }
+        /* Nothing but the open item itself: an edge needs two ends, so there is no line to draw and no position
+           worth taking. Most items carry no links at all, which makes this the common case rather than the corner. */
+        if (neededIds.size < 2) neededIds = _NET_NO_IDS;
+    }
+
     // Loop over items that actually have links (much smaller than items.length)
     for (let i = 0, len = linkedItems.length; i < len; i++) {
         const it = linkedItems[i];
+        if (neededIds && !neededIds.has(it && it.id)) continue;
         const article = it ? (it._article || null) : null;
         if (!article) continue;
 
@@ -689,23 +800,24 @@ function _netDrawFrame() {
     if (keep || _netHoverAnimating) _netRequestDraw(0);
 }
 
-// Monad: items with similarity below this are treated as "unrelated". They still animate to their peripheral
-// ring position, but are rendered at 0 size and do not contribute to the tag list.
-const MONAD_SIM_CUTOFF = isMobile ? 0.45 : 0.35;
-
-/* Cap on similarity-based peripherals around a monad; linked items are always shown and don't count against it.
-   Highest attraction wins. A dozen is about as many neighbours as the ring can show at a size worth looking at:
-   past that the thumbnails are too small to read and the band too crowded to pick one out. */
+/* Cap on the WHOLE ring, linked items included. A dozen is about as many neighbours as the band can show at a size
+   worth looking at: past that the thumbnails are too small to read and the ring too crowded to pick one out — and
+   that ceiling is about what is on screen, so it cannot be a count of only one kind of neighbour. Linked items are
+   never dropped to meet it, since they are the curated relation; they take their places first and the similarity
+   ranking fills whatever is left, so two linked items leave room for ten similar ones.
+   prepare.js has a cap of its own (SIMILAR_CAP, 10 at present) when it writes `similar`, so the list arrives already
+   trimmed below this one; this is the interface's own guard, and what a tag-filtered ring is cut back to. */
 const MONAD_VISIBLE_CAP = 12;
 
-/* Floor at the other end. MONAD_SIM_CUTOFF is a judgement about what counts as related, and for a few items (an
-   odd subject, an idiosyncratic set of tags) nothing clears it, leaving a centre with an empty ring and no way
-   on from it. */
-const MONAD_MIN_RELATED = 3;
-
-// How far the zoom-0 ring is pushed toward even angular spacing: 0 keeps the raw UMAP directions, 1 spaces every
-// visible peripheral equally.
-const MONAD_ANGULAR_SPREAD = 0.8;
+/* How far the ring is pushed toward even spacing: 0 keeps the raw map bearings, 1 spaces every visible peripheral
+   equally. The ring IS the centre's own neighbourhood on the map, so the bearings arrive as a clump or two rather
+   than spread around a circle, and left alone they crowd one side and leave the other empty.
+   What the push costs is small and measurable: over the whole collection, going from 0.8 to 0.95 takes the worst
+   gap on a ring from about twice the smallest down to a fifth more than it, while the median item moves only 5
+   degrees further from the bearing it had on the map (26 to 31). Cyclic order and the ring's overall orientation
+   are kept whatever this is set to — the rotation chosen is the one that moves the whole set least — so an item
+   stays on the side it came from even at 1. */
+const MONAD_ANGULAR_SPREAD = 0.95;
 
 /* Where the reveal restarts from when one item is swapped for another. Entering from the map, --zoom climbs from wherever the camera was; on a swap it is already 1 and there is nothing to climb, so the new item's fields would simply be there. */
 const MONAD_SWAP_REVEAL_FROM = 0;
@@ -713,8 +825,8 @@ const MONAD_SWAP_REVEAL_FROM = 0;
 /* The detail text's reveal, which rides an eased --zoom (see the per-field thresholds in the CSS) and is armed
    on entry by _armZoomEase. It waits: the image and title travel first, and the text arrives into a layout that
    has stopped moving. */
-const MONAD_TEXT_REVEAL_DELAY_MS = Math.round(UI_TRANS_MS * 0.6);
-const MONAD_TEXT_REVEAL_MS = 350;
+const MONAD_TEXT_REVEAL_DELAY_MS = MID_MS;
+const MONAD_TEXT_REVEAL_MS = MID_MS;
 
 /* Centre image in the detail view: a constant pixel AREA rather than a constant width or height, so a panorama
    and a portrait occupy the same amount of the window and the layout doesn't lurch as the reader moves between
@@ -740,7 +852,9 @@ function _monadCenterImgScale(article) {
  *  known (the same fallback the map uses) so the box only ever changes if the true ratio differs. */
 function _monadCenterImgBox(natW, natH, isPlaceholder) {
     if (isPlaceholder) {
-        const e = _uiBtnWpx();
+        // Phones: the detail has no square for an item without an image (see the placeholder rule in the CSS).
+        if (isMobile) return { w: 0, h: 0 };
+        const e = _uiBtnWpx() * 0.7;
         return { w: e, h: e };
     }
     const vh = window.innerHeight;
@@ -766,13 +880,31 @@ function _monadCenterImgBox(natW, natH, isPlaceholder) {
 }
 
 /* ── The monad ring ───────────────────────────────────────────────────────────
-   The monad has ONE state. The centre card (image, title, meta, description, tags, tags) holds the middle of the
-   window and the related items ride a circular band around it: the inner radius clears the card, the outer stays
-   inside the window, and the normalised similarity t picks the radius in between; most related closest. */
-const MONAD_RING_INNER_V = 0.40;    // vertical clearance, as a fraction of window height, with the title at the middle of the window the card hangs BELOW centre, so this is sized against its bottom: a three-line title, five lines of description and tags
-const MONAD_RING_INNER_H = 0.26;    // horizontal clearance, as a fraction of WINDOW width (well clear of the reading measure, which is what the middle needs to feel like a middle rather than a gap) sized against the 46ch reading measure and the 40ch title, whichever is wider: the card's text column is sized against the window (min(60ch, 90vw)) and doesn't narrow when the tag pane opens, so the clearance can't be measured against the visible width the way the outer edge is.
-const MONAD_RING_EDGE = 0.025;      // clearance from the outer edge of the band to the window, as a fraction of min(vw, vh).
-const MONAD_RING_MIN_BAND = 0.08;   // the band's depth, as a fraction of min(vw, vh). Written as a floor (clearance yields to it, never the other way round) but on any landscape window the clearances are already larger than the room available, so this is what actually sets the depth.
+   The monad has ONE state. The centre card (image, title, meta, description, tags) holds the middle of the window
+   and the related items ride ONE ellipse around it, drawn as wide and as tall as the room allows: on a landscape
+   window it lies flat, on a portrait one it stands up, and it stops short of the tag pane rather than running
+   under it. Every item sits on that one curve. Distance from the centre used to grade by similarity, which looked
+   like a measurement and could not be read as one — the ranking it drew on is already what decides who is on the
+   ring at all, and saying it twice only invited the second, finer reading that the positions could not support.
+   What direction an item lies in still means something: the angles are its bearing on the map (see _pairCos). */
+/* Clearance from the ellipse to the window, as a fraction of min(vw, vh). Two values, because the two axes are not
+   crowded by the same thing. Above and below, an item reaches half an image past the curve and the lift built into
+   cy already leaves room for the label underneath. Sideways it reaches half a LABEL, which is drawn far wider than
+   the thumbnail it belongs to, so the same clearance left the ring's ends almost touching the window. */
+const MONAD_RING_EDGE = 0.045;
+/* The sideways one is in rem, not a share of the window: what crowds the ends of the ellipse is a label
+   overhanging its own thumbnail, and a label is sized by the type, which is what rem tracks. Keyed to min(vw, vh)
+   it took a fifth of the width out of a tall narrow window while leaving all that height alone, which is most of
+   how the shape turned into an egg. 10.6rem is the same ~92px it came to on a landscape window. */
+const MONAD_RING_EDGE_H_REM = 10.6;
+/* And a bound on how far from round the result may be. Letting each axis take the room it has is what makes the
+   ring follow the window, but a window half as wide as it is tall has twice the room downward and the shape ran
+   away with it. Past this the longer axis gives way instead.
+   Two bounds, because the two directions are not the same thing. What sits in the middle is a column of text: tall
+   and narrow. A ring that goes wide stays clear of it, so it may; a ring that goes tall reaches into empty space
+   above and below while closing on the column at its sides, which is the egg, and it is held in sooner. */
+const MONAD_RING_MAX_TALL = 1.3;   // ry against rx
+const MONAD_RING_MAX_WIDE = 1.6;   // rx against ry
 /* Ring thumbnails, relative to the size they had on the old zoom-0 ring. Raised 25% from 1.35 when the ring was
    capped at MONAD_VISIBLE_CAP: a dozen items sit far enough apart to be shown larger. Both tiers take it, so
    linked and merely similar keep their relative sizes. Mirrored in the CSS as --monad-ring-boost. */
@@ -785,18 +917,107 @@ const MONAD_RING_LABEL_REM = 3.4 * MONAD_LINKED_LABEL_SCALE;
 /* Mirrored onto the root so the stylesheet can aim at the same number: hovering a merely similar item promotes its label to exactly the size a linked one carries at rest, and a second copy of the value written into the CSS would drift from this one. */
 document.documentElement.style.setProperty('--monadLabelScaleLinked', String(MONAD_LINKED_LABEL_SCALE));
 
-/** Map similarity (0..1) to a radial proportion (0..1).
- *  High similarity → small radius (close to center), low → large radius. */
-function __monadRadialT(sim) {
-    return 1 - _clamp01(sim || 0);
+/** The ellipse's two semi-axes for the current window, plus the point it is centred on: each axis takes the room
+ *  that axis has, which is what makes the ring follow the window's proportions. */
+/* Spacing the ring by ARC LENGTH rather than by angle. Equal steps in the ellipse's parameter are not equal
+   distances along it: the curve runs slowest where it is flattest, so twelve items at equal angles bunch up at the
+   two ends of the long axis. At the widest shape the ring is allowed (MONAD_RING_MAX_WIDE) that alone made the
+   largest gap half again the smallest, on top of whatever clumping the bearings brought. Correcting it costs
+   nothing in fidelity — it is the same items in the same order, only measured the way the eye measures them.
+   The table is a cumulative arc length over one turn, rebuilt only when the ellipse's PROPORTIONS change, which on
+   a given window they do not. 256 steps puts the error well under a pixel at any size this ring is drawn. */
+const _ARC_STEPS = 256;
+let _arcTab = null;
+let _arcTabKey = '';
+function _ellipseArc(rx, ry) {
+    const key = (rx / ry).toFixed(4);
+    if (_arcTab && _arcTabKey === key) return _arcTab;
+    const cum = new Float64Array(_ARC_STEPS + 1);
+    const dt = (Math.PI * 2) / _ARC_STEPS;
+    let s = 0;
+    for (let i = 0; i < _ARC_STEPS; i++) {
+        const t = (i + 0.5) * dt;
+        // Unit ellipse: only the ratio matters, since every length below is a fraction of the whole turn.
+        s += Math.hypot(Math.sin(t), (ry / rx) * Math.cos(t)) * dt;
+        cum[i + 1] = s;
+    }
+    _arcTabKey = key;
+    _arcTab = { cum: cum, total: s, dt: dt };
+    return _arcTab;
+}
+/** How far round the ellipse a parameter angle sits, as a fraction of the whole turn. */
+function _arcFractionAt(tab, t) {
+    const a = ((t % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    const x = a / tab.dt;
+    const i = Math.min(_ARC_STEPS - 1, Math.floor(x));
+    return (tab.cum[i] + (tab.cum[i + 1] - tab.cum[i]) * (x - i)) / tab.total;
+}
+/** And back: the parameter angle a fraction of the way round. */
+function _angleAtArcFraction(tab, f) {
+    const target = (((f % 1) + 1) % 1) * tab.total;
+    let lo = 0, hi = _ARC_STEPS;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (tab.cum[mid] < target) lo = mid + 1; else hi = mid; }
+    const i = Math.max(1, lo);
+    const a = tab.cum[i - 1], b = tab.cum[i];
+    return (i - 1 + (b > a ? (target - a) / (b - a) : 0)) * tab.dt;
 }
 
-/** The band's two radii for the current window, plus the point it is centred on. imgHalfW is the centre image's
- *  half width, the only per-item term: a wide image pushes the inner radius out so the ring can't cross it. */
-function __monadRingGeom(vw, vh, imgHalfW) {
+/* Recomputed when the centre changes, when the ring's membership changes, or when the window changes the ellipse's
+   proportions — not per frame. A dozen items and a binary search each. */
+let _ringAnglesKey = '';
+function _invalidateRingAngles() { _ringAnglesKey = ''; }
+
+/** Place the ring: ease each item from its own map bearing toward an evenly spaced slot, and write the result to
+ *  item._monadCos/_monadSin, which is what the placement loop reads. Works in arc-length fractions throughout, so
+ *  "evenly spaced" means evenly spaced ON THE ELLIPSE rather than in its parameter. */
+function _breatheRingAngles(centerId, rx, ry) {
+    const tab = _ellipseArc(rx, ry);
+    const cosRow = _pairCos[centerId], sinRow = _pairSin[centerId];
+    if (!cosRow) return;
+    const vis = [];
+    for (let i = 0, len = items.length; i < len; i++) {
+        const it = items[i];
+        if (it.id === centerId) continue;
+        const c = cosRow[it.id];
+        if (c === undefined) continue;
+        const t = Math.atan2(sinRow[it.id], c);
+        // Hidden peripherals keep their raw bearing: they render at scale 0, and taking a slot would open a gap.
+        if (it._monadLow) { it._monadCos = c; it._monadSin = sinRow[it.id]; continue; }
+        vis.push({ it: it, f: _arcFractionAt(tab, t) });
+    }
+    const N = vis.length;
+    if (!N) return;
+    if (N === 1) {
+        const t = _angleAtArcFraction(tab, vis[0].f);
+        vis[0].it._monadCos = Math.cos(t);
+        vis[0].it._monadSin = Math.sin(t);
+        return;
+    }
+    // Fix the order round the ring, then break ties by id so the same input always gives the same ring.
+    vis.sort((a, b) => (a.f - b.f) || (a.it.id < b.it.id ? -1 : 1));
+    const step = 1 / N;
+    /* The orientation of the even ring: the circular mean of each item's offset from its slot, which is the
+       rotation that moves the set as little as possible. Without it the slots would start at an arbitrary place
+       and the whole ring could turn away from the map. */
+    let sx = 0, sy = 0;
+    for (let i = 0; i < N; i++) {
+        const off = (vis[i].f - i * step) * Math.PI * 2;
+        sx += Math.cos(off);
+        sy += Math.sin(off);
+    }
+    const f0 = Math.atan2(sy, sx) / (Math.PI * 2);
+    for (let i = 0; i < N; i++) {
+        let d = (f0 + i * step) - vis[i].f;
+        d -= Math.round(d);   // the short way round, in fractions
+        const t = _angleAtArcFraction(tab, vis[i].f + MONAD_ANGULAR_SPREAD * d);
+        vis[i].it._monadCos = Math.cos(t);
+        vis[i].it._monadSin = Math.sin(t);
+    }
+}
+
+function __monadRingGeom(vw, vh) {
     const u = Math.min(vw, vh);
     const edge = u * MONAD_RING_EDGE;
-    const band = u * MONAD_RING_MIN_BAND;
     const cx = __mainCenterX();
     /* Lifted by half a label, rather than the window's own middle. An item on the ring is an image with its title
        under it, and it is the image's CENTRE that rides the circle: at the top of the band an item reaches half an
@@ -805,25 +1026,24 @@ function __monadRingGeom(vw, vh, imgHalfW) {
        makes the two ends match: from here to the top of the window is cy, and to the bottom cy + a label, which is
        exactly the room that label needs. rOut reads cy below as the distance to the nearer edge, which it still is. */
     const cy = (vh - MONAD_RING_LABEL_REM * _rootRemPx()) / 2;
-    // Visible width excludes the desktop tag pane, so the band isn't laid out under it. On the left now, so it is the distance from the centre to the pane's inner edge that is short, not the one to the window's right edge.
+    /* Each axis reaches as far as it can and no further. Sideways that is the nearer of the tag pane's inner edge
+       and the window's right edge, so the ellipse stops at the pane rather than being laid under it; downwards and
+       upwards it is cy, which is already the shorter of the two vertical gaps (the lift above leaves the longer
+       one below, for the labels). A window wider than it is tall therefore gets a wide ellipse and a tall window a
+       tall one, without either being asked for. */
     const visLeft = __mapTagOcclusionPx();
-    const rOut = Math.max(40, Math.min(Math.min(cx - visLeft, vw - cx), cy) - edge);
-    let rIn = Math.max(vw * MONAD_RING_INNER_H, vh * MONAD_RING_INNER_V, imgHalfW + edge);
-    // Clearance yields to the band, never the other way round: an item that can't be
-    // placed outside the card still has to be placed somewhere on screen.
-    if (rIn > rOut - band) rIn = Math.max(0, rOut - band);
-    return { cx, cy, rIn, rOut };
+    let rx = Math.max(40, Math.min(cx - visLeft, vw - cx) - MONAD_RING_EDGE_H_REM * _rootRemPx());
+    let ry = Math.max(40, cy - edge);
+    // Neither axis may run away from the other; whichever has the room gives it up rather than the shape going on.
+    if (ry > rx * MONAD_RING_MAX_TALL) ry = rx * MONAD_RING_MAX_TALL;
+    else if (rx > ry * MONAD_RING_MAX_WIDE) rx = ry * MONAD_RING_MAX_WIDE;
+    return { cx, cy, rx, ry };
 }
 
 /* Height the description is about to gain, in px, for the frames between the expand being armed and the layout showing it. The centring reads the block's CURRENT height, so without this it would aim at the clamped stack and then have to correct. */
 
 /** Open or close that state: the body class, the outward push, and the animation window they travel on. Idempotent.
  *  redraw=false for callers already inside update(), which would otherwise re-enter it. */
-
-/** Radius at radial position t: 0 rides the inner circle, 1 the outer. */
-function __monadRingRadius(g, t) {
-    return g.rIn + _clamp01(t) * Math.max(0, g.rOut - g.rIn);
-}
 
 // Deferred cleanup when leaving monad → map: keep hi-res image src while the CSS transition runs,
 // then downgrade/purge afterwards (prevents Safari/iOS from dropping the transform animation).
@@ -835,7 +1055,7 @@ function _cancelMapExitCleanup() {
 /** After monad→map transitions, downgrade image tiers to avoid WebKit animation glitches. */
 function _scheduleMapExitCleanup(oldCenterId) {
     _cancelMapExitCleanup();
-    // Pure at-rest bookkeeping, so it runs after the move settles on the shared transition clock: at a flat 520ms it landed two thirds through the 750ms move and stalled it.
+    // Pure at-rest bookkeeping, so it runs after the move settles on the shared transition clock: at a flat 520ms it landed two thirds through the 800ms move and stalled it.
     const _run = () => {
         // Only apply if we're still in map mode (user may have switched again).
         if (viewMode !== 'map') return;
@@ -901,7 +1121,6 @@ function _scheduleMapExitCleanup(oldCenterId) {
 let _pairCos = null;
 let _pairSin = null;
 // Per-(centre, peripheral) radial t, normalised per centre: highest similarity 0, lowest 1. Hidden peripherals fall back to a global 1 - sim.
-let _pairRadialT = null;
 
 /** Approx. left-side occlusion in px caused by the desktop tag sidebar overlay (incl. the gap cover beside it), in __mainVW coordinates: i.e. measured from the left edge of the already-inset content box, which is where the map's own coordinates start. */
 // Cached: occlusion depends only on window width and sidebar width/visibility, none of which move during a pan
@@ -926,8 +1145,7 @@ function __mapTagOcclusionPx() {
     const cs = getComputedStyle(el);
     if (!(cs.display === 'none' || cs.visibility === 'hidden')) {
         /* Layout geometry, deliberately not the painted rect. The pane rides the info panel by transform:
-           translateX(var(--main-inset)), which animates on --infoTrans, while _mainInsetPx() reports the panel's new
-           width the instant it is dismissed. */
+           translateX(var(--main-inset)), as main does, so the two stay in the same relation throughout. */
         const w = el.offsetWidth || 0;
         const left = parseFloat(cs.left);
         if (w >= 8) val = Math.max(0, (isFinite(left) ? left : 0) + w);
@@ -976,7 +1194,74 @@ function _applyTagFilterToMap() {
 }
 
 
-/** Breathing layout: gently rearrange visible items to fill space evenly while preserving overall UMAP topology.
+/* Folding. A filtered map is the same map with fewer items on it, so the layout does two things to the survivors:
+   it takes up the slack where the removed items were, and it keeps them from landing on each other.
+   The slack is taken up by folding: wherever the subset leaves an empty band wider than BREATHE_GAP_FREE times the
+   usual spacing, the band is narrowed, so groups that the filter left far apart move toward each other while the
+   items inside a group, whose gaps are small, keep their distances exactly. It is done as a monotone warp along each
+   of four directions (horizontal, vertical and both diagonals), which can only close empty bands: no item crosses
+   another along any of those directions, and no two come closer than the narrowed band is wide. BREATHE_GAP_KEEP is
+   the share of a band's excess width that survives at full effect (0 closes it to the free width, 1 leaves it as it
+   was); the effect itself ramps with how much of the collection the filter removed (spreadNeed), so a near-full
+   subset is not folded at all. */
+const BREATHE_GAP_FREE = 1.5;
+// Lowered from 0.35 when the repulsion stopped spreading subsets to even spacing (see the reach in _breatheLayout): the fold is now what takes up the slack, so it takes a little more of it.
+const BREATHE_GAP_KEEP = 0.2;
+/* TEMPORARY, for finding what stops a phone: ?breathe=off in the page's address skips the breathing layout altogether, ?breathe=nofold runs it without the folding, ?breathe=fold folds but skips the overlap simulation. Remove once the cause is found. */
+const _BREATHE_DEBUG = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('breathe')) || '';
+
+/** Narrow the empty bands of one coordinate, in place: sorted, every gap above `free` becomes free + (gap - free) * keep. */
+function _breatheFoldAxis(vals, n, free, keep) {
+    const idx = new Array(n);
+    for (let i = 0; i < n; i++) idx[i] = i;
+    idx.sort((a, b) => vals[a] - vals[b]);
+    let prevOld = vals[idx[0]];
+    let prevNew = prevOld;
+    for (let k = 1; k < n; k++) {
+        const i = idx[k];
+        const old = vals[i];
+        const gap = old - prevOld;
+        prevNew += gap > free ? free + (gap - free) * keep : gap;
+        prevOld = old;
+        vals[i] = prevNew;
+    }
+}
+
+/** Fold the empty bands of a point set along x, y and the two diagonals, in place. */
+function _breatheFold(xs, ys, n, free, keep) {
+    _breatheFoldAxis(xs, n, free, keep);
+    _breatheFoldAxis(ys, n, free, keep);
+    const k = Math.SQRT1_2;
+    const u = new Float32Array(n);
+    const v = new Float32Array(n);
+    for (let i = 0; i < n; i++) { u[i] = (xs[i] + ys[i]) * k; v[i] = (ys[i] - xs[i]) * k; }
+    _breatheFoldAxis(u, n, free, keep);
+    _breatheFoldAxis(v, n, free, keep);
+    for (let i = 0; i < n; i++) { xs[i] = (u[i] - v[i]) * k; ys[i] = (u[i] + v[i]) * k; }
+}
+
+/** Centre a point set on (0.5, 0.5) and scale it uniformly so its longer side is 1 (shrinkOnly: only ever down to 1).
+ *  Uniform, so the shape is untouched: this is the frame the sim and the contraction below share, with no walls in it. */
+function _breatheFitUnit(xs, ys, n, shrinkOnly) {
+    let minX = xs[0], maxX = xs[0], minY = ys[0], maxY = ys[0];
+    for (let i = 1; i < n; i++) {
+        if (xs[i] < minX) minX = xs[i];
+        if (xs[i] > maxX) maxX = xs[i];
+        if (ys[i] < minY) minY = ys[i];
+        if (ys[i] > maxY) maxY = ys[i];
+    }
+    const ext = Math.max(maxX - minX, maxY - minY, 1e-6);
+    const sc = shrinkOnly ? Math.min(1, 1 / ext) : 1 / ext;
+    const mx = (minX + maxX) / 2;
+    const my = (minY + maxY) / 2;
+    for (let i = 0; i < n; i++) {
+        xs[i] = 0.5 + (xs[i] - mx) * sc;
+        ys[i] = 0.5 + (ys[i] - my) * sc;
+    }
+}
+
+/** Breathing layout: fold the visible items toward each other and keep them apart, preserving overall UMAP topology.
+ *  A compact version of the map with only the filtered items on it, not a new arrangement.
  *  @param {function} isVisible  predicate (item) => boolean */
 
 /* ══ MAP LAYOUT & BREATHING ════════════════════════════════════════════════ */
@@ -989,12 +1274,15 @@ function _breatheLayout(isVisible) {
 
     // Nothing filtered, or too few to matter: reset to UMAP positions. The forces below are density-derived, so near-full subsets degrade to identity anyway.
     if (visible.length === items.length || visible.length < 2) {
+        _subsetStretch = 1;
         for (let i = 0; i < items.length; i++) {
             items[i]._dx = items[i].umap_x;
             items[i]._dy = items[i].umap_y;
         }
         return;
     }
+
+    if (_BREATHE_DEBUG === 'off') { _resetBreathingLayout(); return; }
 
     const n = visible.length;
 
@@ -1025,7 +1313,6 @@ function _breatheLayout(isVisible) {
     // layout it came from; the window only sets how far the result is contracted for the camera fit (below).
     const _bVw = __mainVW();
     const _bVh = window.innerHeight || 1;
-    const _bInset = _bVw * 0.1 + __mapTagOcclusionPx();
 
     // Density-derived spread need: natural spacing scales with sqrt(1/n), so the ratio to the full map's spacing measures the freed space.
     // spreadNeed ramps 0 to 1 as that spacing grows from resting to double: a near-full subset gets ~0 and the forces approach identity.
@@ -1040,39 +1327,88 @@ function _breatheLayout(isVisible) {
     const px = new Float32Array(n);
     const py = new Float32Array(n);
     for (let i = 0; i < n; i++) {
-        ax[i] = px[i] = (origX[i] - minX + padX) / range;
-        ay[i] = py[i] = (origY[i] - minY + padY) / range;
+        ax[i] = (origX[i] - minX + padX) / range;
+        ay[i] = (origY[i] - minY + padY) / range;
     }
+    // Fold: close the empty bands the filter left between groups, then refill the frame so the contraction below
+    // still starts from a subset that spans it. A group keeps its own shape; the groups move toward each other.
+    const _foldKeep = 1 - (1 - BREATHE_GAP_KEEP) * spreadNeed;
+    if (_foldKeep < 0.999 && _BREATHE_DEBUG !== 'nofold') {
+        _breatheFold(ax, ay, n, BREATHE_GAP_FREE * Math.sqrt(1 / n), _foldKeep);
+        _breatheFitUnit(ax, ay, n, false);
+    }
+    px.set(ax);
+    py.set(ay);
 
     // Force simulation parameters. Twelve iterations separate the items as well as twenty did (no image overlapping another
     // in the filtered maps measured); without the simulation a quarter to a half of them overlap. A phone, whose square
-    // is packed tighter, gets a few more.
-    const iterations = isMobile ? 15 : 12;
-    // Anchor spring: how hard each item is held at its rescaled UMAP position, and so what keeps a dense subset's
-    // clumping intact. It survives the camera fit (a uniform scale inverts contraction, not shape).
-    const anchorStrength = 0.15;
+    // is packed tighter, gets twice as many: with the reach sized to the thumbnails, twelve left a pair or two touching
+    // there, and twenty-four cost under a millisecond for the largest tag (two for a subset of 258) on desktop.
+    const iterations = _BREATHE_DEBUG === 'fold' ? 0 : (isMobile ? 24 : 12);
+    /* Anchor spring: how hard each item is held at its rescaled UMAP position, and so what keeps a dense subset's
+       clumping intact. It survives the camera fit (a uniform scale inverts contraction, not shape). It is also the
+       force the repulsion has to overcome, so it is what decides how much of the clumping ends up as overlapping
+       labels: eased from 0.15, with the push raised to meet it. The shape of the subset still reads — the anchors
+       are still where the items belong — it is only held less tightly. */
+    const anchorStrength = 0.10;
+    /* Not a force between items but a rigid shift of the whole cloud toward the middle, so it has no bearing on
+       whether any two of them overlap: it moves them all by the same amount. */
     const centroidPull = 0.3;
-    const repulsionStrength = 0.25;
-    // Repulsion radius, the larger of two terms: (a) density: ~1.15x the expected nearest-neighbour spacing for n points in the unit square, capped at 0.25;
-    // (b) visual footprint: what one item occupies on screen at the landing zoom zStar, via _fitVisualOverhangs, converted to sim units through the same reserve-capped span the contraction uses,
-    // padded x1.25 for breathing room and capped at 0.6 so tiny subsets don't degenerate into a corner-pinned layout. zStar and the reserves are reused by the contraction below.
+    const repulsionStrength = 0.5;
+    /* Repulsion reach: the thumbnail's box at the landing zoom zStar, via _fitVisualOverhangs, converted to sim units
+       through the same reserve-capped span the contraction uses, times `spread`, and capped at 0.6 so tiny subsets
+       don't degenerate into a corner-pinned layout. An ellipse with the thumbnail's proportions, rx across and ry
+       down. Labels play no part: a title several times wider than its thumbnail made every ellipse wide and pushed
+       each group sideways into the gaps around it, and titles that meet are the declutter's to sort out where there is no hover.
+       spread is how far apart the items of a group are held, in thumbnails: 1.25 only keeps them off each other and
+       leaves the subset almost exactly as the UMAP has it; 2 opens each group up a little, which is what makes room
+       for the larger thumbnails a filtered map lands at, while the groups stay where they are.
+       There used to be a density term as well, 1.15x the expected spacing of n points in the unit square whenever that
+       was the larger, which spread any subset to even spacing: against anchors this weak it pushed the groups apart
+       until the gaps between them were no wider than the gaps inside them, and a tag at two ends of the map arrived as
+       one even cloud. The empty space between groups is the fold's to narrow instead.
+       What the reach may not do is ask for more room than the square has: n ellipses covering more than its area have
+       no arrangement that satisfies them, the sim ends wherever its iterations leave it, and the rows get squeezed until
+       thumbnails overlap. So the ellipse shrinks, proportions kept, until n of them (each holding an area of
+       pi * rx * ry / 4) cover packShare of the square, but never below 1.25 thumbnails. 0.6 is the share measured to
+       keep every thumbnail clear; 0.45 let some meet again, 0.8 kept less of the gaps.
+       Measured over the tags of 6 to 60 items, the widest gap (in units of the subset's typical spacing) kept a median
+       22% of its width with the old circle and density term on a narrow desktop window and 19% on a phone. At 1280 x
+       800, spread 1.25 kept 72%, 1.6 60%, 2 48% and 2.5 39%, with the pairwise distances correlating 0.996 down to
+       0.955 with the UMAP's; on a phone spread 2 keeps 39% at 0.96. No thumbnail overlapped another at spread 2 on
+       either.
+       zStar and the reserves are reused by the contraction below. */
     const zStar = _subsetTargetZoom(n);
     const _resStar = _fitEdgeReservesPx(zStar, isVisible);
     const _oFoot = _fitVisualOverhangs(zStar, isVisible);
-    const _footprintPx = Math.max(
-        2 * Math.max(_oFoot.imgHalfW, _oFoot.titleHalfW),
-        _oFoot.imgH + _oFoot.labelH);
     const _pxPerSimUnit = Math.max(1, Math.min(
         _fitSpanFor(n, _bVh, _resStar.y),
         _fitSpanFor(n, _bVw, _resStar.x)));
-    const _footprintSim = Math.min(0.6, 1.25 * _footprintPx / _pxPerSimUnit);
-    const repulsionDist = Math.max(0.02,
-        Math.max(Math.min(0.25, 1.15 * Math.sqrt(1 / n)), _footprintSim));
-    const boundaryStrength = 0.1;
-    const boundaryDist = 0.1;
-    const boundaryDistBottom = 0.05;
-    const repulsionDist2 = repulsionDist * repulsionDist;
+    const spread = 2;
+    const packShare = 0.6;
+    let rx = spread * 2 * _oFoot.imgHalfW / _pxPerSimUnit;
+    let ry = spread * _oFoot.imgH / _pxPerSimUnit;
+    const _packFit = Math.min(1, Math.sqrt(packShare / (n * Math.PI * rx * ry / 4)));
+    rx = Math.max(0.02, Math.min(0.6, Math.max(1.25 * 2 * _oFoot.imgHalfW / _pxPerSimUnit, rx * _packFit)));
+    ry = Math.max(0.02, Math.min(0.6, Math.max(1.25 * _oFoot.imgH / _pxPerSimUnit, ry * _packFit)));
+    const irx = 1 / rx, iry = 1 / ry;
+    // The grid's cells span the longer reach, so the 3 x 3 block around an item holds everything it can touch.
+    const repulsionDist = Math.max(rx, ry);
     const inv = 1 / repulsionDist;
+
+    /* The neighbour grid and the force buffers are allocated once and reused by every iteration. The cloud is held in
+       the unit square at the start of each iteration (see _breatheFitUnit below), so a grid over [0,1] with cells of
+       repulsionDist covers it: at most 51 x 51 cells at the smallest repulsionDist. A counting sort fills it, with no
+       Map, no per-cell arrays and no key strings, which is what a phone would otherwise be left to collect each time
+       a filter changes. */
+    const gN = Math.ceil(1 / repulsionDist) + 1;
+    const gCells = gN * gN;
+    const cellStart = new Int32Array(gCells + 1);
+    const cellCursor = new Int32Array(gCells);
+    const cellOf = new Int32Array(n);
+    const cellItems = new Int32Array(n);
+    const dxs = new Float32Array(n);
+    const dys = new Float32Array(n);
 
     for (let iter = 0; iter < iterations; iter++) {
         const decay = 1 - iter / iterations;
@@ -1085,19 +1421,21 @@ function _breatheLayout(isVisible) {
         const _shiftX = (0.5 - cx) * centroidPull;
         const _shiftY = (0.5 - cy) * centroidPull;
 
-        // Spatial hash for neighbor lookup (overlap repulsion)
-        const grid = new Map();
+        // Spatial grid for neighbour lookup (overlap repulsion), by counting sort
+        cellStart.fill(0);
         for (let i = 0; i < n; i++) {
-            const gx = Math.floor(px[i] * inv);
-            const gy = Math.floor(py[i] * inv);
-            const key = gx + ',' + gy;
-            let bucket = grid.get(key);
-            if (!bucket) grid.set(key, (bucket = []));
-            bucket.push(i);
+            const gx = Math.min(gN - 1, Math.max(0, Math.floor(px[i] * inv)));
+            const gy = Math.min(gN - 1, Math.max(0, Math.floor(py[i] * inv)));
+            const c = gy * gN + gx;
+            cellOf[i] = c;
+            cellStart[c + 1]++;
         }
+        for (let c = 0; c < gCells; c++) cellStart[c + 1] += cellStart[c];
+        cellCursor.set(cellStart.subarray(0, gCells));
+        for (let i = 0; i < n; i++) cellItems[cellCursor[cellOf[i]]++] = i;
 
-        const dxs = new Float32Array(n);
-        const dys = new Float32Array(n);
+        dxs.fill(0);
+        dys.fill(0);
 
         for (let i = 0; i < n; i++) {
             // Rigid recentering (uniform shift, preserves shape exactly)
@@ -1108,27 +1446,18 @@ function _breatheLayout(isVisible) {
             dxs[i] += (ax[i] - px[i]) * anchorStrength;
             dys[i] += (ay[i] - py[i]) * anchorStrength;
 
-            // Soft boundary cushion: linear inward ramp from 0 at the zone's inner edge to boundaryStrength at the wall. Hard clamping made items slide tangentially and pile at the edges.
-            if (px[i] < boundaryDist) {
-                dxs[i] += boundaryStrength * (boundaryDist - px[i]) / boundaryDist;
-            } else if (px[i] > 1 - boundaryDist) {
-                dxs[i] -= boundaryStrength * (px[i] - (1 - boundaryDist)) / boundaryDist;
-            }
-            if (py[i] < boundaryDist) {
-                dys[i] += boundaryStrength * (boundaryDist - py[i]) / boundaryDist;
-            } else if (py[i] > 1 - boundaryDistBottom) {
-                dys[i] -= boundaryStrength * (py[i] - (1 - boundaryDistBottom)) / boundaryDistBottom;
-            }
-
             // Repulsion from nearby items (overlap prevention)
-            const gx = Math.floor(px[i] * inv);
-            const gy = Math.floor(py[i] * inv);
+            const gx = cellOf[i] % gN;
+            const gy = (cellOf[i] - gx) / gN;
             for (let ox = -1; ox <= 1; ox++) {
+                const nx = gx + ox;
+                if (nx < 0 || nx >= gN) continue;
                 for (let oy = -1; oy <= 1; oy++) {
-                    const bucket = grid.get((gx + ox) + ',' + (gy + oy));
-                    if (!bucket) continue;
-                    for (let k = 0; k < bucket.length; k++) {
-                        const j = bucket[k];
+                    const ny = gy + oy;
+                    if (ny < 0 || ny >= gN) continue;
+                    const cell = ny * gN + nx;
+                    for (let k = cellStart[cell], kEnd = cellStart[cell + 1]; k < kEnd; k++) {
+                        const j = cellItems[k];
                         if (j <= i) continue;
                         let dx = px[j] - px[i];
                         let dy = py[j] - py[i];
@@ -1137,10 +1466,12 @@ function _breatheLayout(isVisible) {
                             const jit = _coincidentJitter(i, j);
                             dx = jit.dx; dy = jit.dy; d2 = jit.d2;
                         }
-                        if (d2 < repulsionDist2) {
-                            const d = Math.sqrt(d2);
-                            const overlap = repulsionDist - d;
-                            const push = (overlap / (d || 1e-6)) * 0.5 * repulsionStrength;
+                        // Distance in reaches, 1 on the ellipse: a circle's push, measured against the item's proportions.
+                        const ex = dx * irx, ey = dy * iry;
+                        const e2 = ex * ex + ey * ey;
+                        if (e2 < 1) {
+                            const e = Math.sqrt(e2);
+                            const push = ((1 - e) / (e || 1e-6)) * 0.5 * repulsionStrength;
                             dxs[i] -= dx * push;
                             dys[i] -= dy * push;
                             dxs[j] += dx * push;
@@ -1155,17 +1486,18 @@ function _breatheLayout(isVisible) {
         for (let i = 0; i < n; i++) {
             px[i] += dxs[i] * decay;
             py[i] += dys[i] * decay;
-            // Hard clamp as a safety net; the cushion does the primary work, but step sizes can overshoot in dense regions.
-            px[i] = Math.min(1, Math.max(0, px[i]));
-            py[i] = Math.min(1, Math.max(0, py[i]));
         }
+        /* No walls: a wall around the subset gave it the wall's shape (a square frame made square layouts, a round one
+           round ones), and pushed the outermost items into a line along it. The frame is kept instead by a uniform
+           shrink whenever the cloud has grown past the unit square, which holds its size without touching its shape. */
+        _breatheFitUnit(px, py, n, true);
     }
 
     // Density-targeted contraction: instead of writing the sim frame back at full size (which left the camera fit
     // landing near zoom 0 and every filtered map reading as sparse), contract it uniformly toward the subset's UMAP
     // gravity centre, sized so the subsequent fit (same margin ramp, inverse formula) lands at _subsetTargetZoom
     // less the kOut slack.
-    const baseSqFit = Math.min(_bVw - _bInset, _bVh);
+    const baseSqFit = getBaseSquareSize();
     const sqStar = baseSqFit * (1 + zStar * _MAP_ZOOM_RANGE);
     const bScaleFit = 1 - 2 * 0.04;
     // Uniform frame scale: the binding axis of the contracted box fits the viewport at zStar exactly (same reserve-capped spans as the camera fits), never expanding past the natural frame.
@@ -1194,6 +1526,18 @@ function _breatheLayout(isVisible) {
     const cxOut = 0.5 + (_gcU - 0.5) * spreadNeed; // lerp(frame center → gravity center)
     const cyOut = 0.5 + (_gcV - 0.5) * spreadNeed;
 
+    // A layout with a non-finite position would put an item at no position at all; leave the map as the UMAP has it instead.
+    for (let i = 0; i < n; i++) {
+        if (!Number.isFinite(px[i]) || !Number.isFinite(py[i])) {
+            _resetBreathingLayout();
+            return;
+        }
+    }
+    if (!Number.isFinite(kOut) || !Number.isFinite(cxOut) || !Number.isFinite(cyOut)) {
+        _resetBreathingLayout();
+        return;
+    }
+
     // Write display positions
     for (let i = 0; i < n; i++) {
         const fx = cxOut + (px[i] - 0.5) * kOut;
@@ -1201,6 +1545,8 @@ function _breatheLayout(isVisible) {
         items[visible[i]]._dx = Math.round(fx * 10000) / 10000;
         items[visible[i]]._dy = Math.round(fy * 10000) / 10000;
     }
+    // Room for the labels at full zoom, which the contraction above took away (see _zoomGrowth).
+    _subsetStretch = _subsetMaxZoomStretch(visible, isVisible);
     // Non-visible items keep their original UMAP positions
     for (let i = 0; i < items.length; i++) {
         if (!isVisible(items[i])) {
@@ -1212,6 +1558,7 @@ function _breatheLayout(isVisible) {
 
 /** Reset all display positions to original UMAP coordinates. */
 function _resetBreathingLayout() {
+    _subsetStretch = 1;
     for (let i = 0; i < items.length; i++) {
         items[i]._dx = items[i].umap_x;
         items[i]._dy = items[i].umap_y;
@@ -1233,22 +1580,80 @@ function _resetBreathingLayout() {
    stops landing on the zoom it was contracted for.
    ═════════════════════════════════════════════════════════════════════════ */
 
-// Map zoom depth: zoom in [0,1] grows the layout square by (1 + zoom * _MAP_ZOOM_RANGE).
-const _MAP_ZOOM_RANGE = 30;
+/* Map zoom depth: zoom in [0,1] grows the layout square by (1 + zoom * _MAP_ZOOM_RANGE). It is the positions that
+   grow by this, not the items: their own scale runs over _MAX_S_MUL, a much smaller factor. So raising the range
+   is what buys room BETWEEN items at full zoom while leaving the overview exactly as it was, which is what the
+   labels need — a title is several times the width of the thumbnail it belongs to, and no amount of pushing in the
+   subset layout can separate text that the camera has not given room to.
+   Higher on a phone, where the problem is worst: its items grow over a 10x range against the desktop's 4.5x, so
+   the same spread is eaten by the thumbnails themselves.
+   Desktop's came back down from 45, because 45 bought more room than the labels could use: zooming in spread the
+   items far faster than it grew them, so the reward for zooming was emptier screens rather than larger pictures.
+   Counting label collisions across the on-screen items, with each label taken at the worst-case width the cull
+   margin assumes (_mapLabelExtentsPx, so every item is treated as the widest title in the collection):
 
-// Mobile gets a higher maxS multiplier so users can zoom in deeper; minS is unified at 0.03, giving effective maxS 0.304 mobile / 0.135 desktop. Per-platform because min and max moved by different factors. The desktop cap keeps a fully zoomed thumbnail within the size of its inline small image (138px median on its long side), which is all the map shows since image files load only for a selection.
-const _MAX_S_MUL = isMobile ? 10.125 : 4.5;
+       range   items on screen at zoom 0.4 / 0.7 / 1      colliding label pairs
+       45       7 /  4 / 2                                 none
+       32      11 /  5 / 4                                 none
+       28      13 /  7 / 4                                 none
+       24      19 /  8 / 4                                 2 at zoom 0.4
+
+   28 was the last clean step: roughly twice as much on screen at depth as 45 gave, and still no two labels meeting
+   even under that pessimistic width. It then went down to 24 all the same, taking the two pairs at zoom 0.4 (under
+   the worst-case width, so fewer in practice): the unfiltered map still read as sparse on the way in, a thinning
+   field against the filtered maps' contracted ones. Mobile came down with it, from 60 to 50, for the same reason;
+   its label stack, its item range and its viewport are a different shape, and the table was measured on a desktop
+   window, so that step was judged by eye.
+   The overview is untouched by any of this, since the square grows by (1 + zoom * range) and that is 1 at zoom 0.
+   Both sides of the fit read this same constant (see the block above), and the pinch/wheel input is normalised
+   against it by _MAP_ZOOM_INPUT_ADJ, so neither the landing zooms nor the gesture feel change with it. */
+let _MAP_ZOOM_RANGE;
+_onModeChange(() => { _MAP_ZOOM_RANGE = isMobile ? 50 : 24; });
+
+// Mobile gets a higher maxS multiplier so users can zoom in deeper. Per-platform because min and max moved by different factors. The desktop cap keeps a fully zoomed thumbnail within the size of its inline small image (138px median on its long side), which is all the map shows since image files load only for a selection.
+let _MAX_S_MUL;
+_onModeChange(() => { _MAX_S_MUL = isMobile ? 10.125 : 4.5; });
+
+/* The two ends of the item-scale ramp, as absolute scales. They used to be one number: maxS was minS * _MAX_S_MUL,
+   so the overview could not be touched without moving the deep end with it, and the deep end is where the ceiling
+   is — past _MAX_S_MUL a fully zoomed thumbnail is upscaled beyond the inline image it is drawn from.
+   The overview had room going spare. At zoom 0 the breathing layout spaces items almost regularly, about 22px
+   between neighbours on a 768px-tall window, and a thumbnail was 11px across the median: items were using half
+   the room the layout gives them, which is what read as sparse. Walking the floor up and counting overlapping
+   pairs across all 407 items (box against box, not centre distance, so the tall ones count):
+
+       0.030  11.3px   0 pairs          0.038  14.3px   2 pairs, worst 1.6%
+       0.034  12.8px   0 pairs          0.040  15.0px   2 pairs, worst 3.8%
+       0.036  13.5px   1 pair,  0.5%    0.042  15.8px   6 pairs, worst 7.1%
+
+   0.040 is where that curve still bends favourably: a third larger than before, with two pairs just touching at
+   under 4% of a thumbnail. Labels cost nothing at all here, since nothing is labelled below the title's rung (_labelRevealZoom).
+   The deep end keeps the value it had, so the ceiling is where it was. Mobile keeps both: its layout and its 10x
+   range are a different shape, and this was measured on a desktop window.
+   A filtered subset is unaffected by construction rather than by exception: _subsetTargetZoom reads this ramp to
+   find the zoom at which the subset covers FILL of the window, so a ramp that starts higher is simply met at a
+   slightly lower zoom — same thumbnails, framed a little wider. That is the inverse the block above describes, and
+   it only holds because every one of the four places that used to spell 0.03 now reads these. */
+let _MIN_S, _MAX_S;
+_onModeChange(() => { _MIN_S = isMobile ? 0.03 : 0.040; _MAX_S = 0.03 * _MAX_S_MUL; });
 // How fast the labels grow with the items (the label boost's slope, see _computeLabelBoost). Desktop's is steeper
 // so that, with its smaller images, a fully zoomed title still reads large: 25% above mobile's at zoom 1.
-const _LABEL_BOOST_SLOPE = isMobile ? 1.2 : 1.7;
+let _LABEL_BOOST_SLOPE;
+_onModeChange(() => { _LABEL_BOOST_SLOPE = isMobile ? 1.2 : 1.7; });
 // Deep-half growth rates (zoom 0.5 to 1); everything at or below 0.5 is anchored by the fit machinery and
 // untouched.
-const _DEEP_SCALE_RATE = 0.8;
+/* Per-platform only because the span it multiplies is: the deep half grows by (maxS - minS) per unit of zoom, so
+   raising the desktop floor to _MIN_S narrowed that span and would have left a fully zoomed thumbnail 4% smaller
+   than before — a quiet loss at the one end that has a real ceiling and was calibrated against it. 0.9 against the
+   narrower span lands zoom 1 on the same 0.219 it was, so the floor moved and the ceiling did not. Mobile's span
+   is untouched, so its rate is too. */
+let _DEEP_SCALE_RATE;
+_onModeChange(() => { _DEEP_SCALE_RATE = isMobile ? 0.8 : 0.9; });
 const _DEEP_BOOST_RATE = 0.3;
 
 function _computeItemScale(z = zoom) {
-    const minS = 0.03;
-    const maxS = minS * _MAX_S_MUL;
+    const minS = _MIN_S;
+    const maxS = _MAX_S;
 
     // Pure geometric semantic zoom: item scale is a function of zoom only. The ramp reaches maxS at 0.5 and
     // continues at _DEEP_SCALE_RATE to ~1.8x maxS at zoom 1, where the large tier takes over.
@@ -1258,10 +1663,10 @@ function _computeItemScale(z = zoom) {
 }
 
 function _computeLabelBoost(itemScale) {
-    // Map item scale to label boost linearly: minS (0.03, matching _computeItemScale) gives 1.0, the per-platform maxS
-    // gives 1 + _LABEL_BOOST_SLOPE (2.2 on mobile, 2.7 on desktop).
-    const minS = 0.03;
-    const maxS = minS * _MAX_S_MUL;
+    // Map item scale to label boost linearly: minS (the ramp's own floor) gives 1.0, maxS gives 1 + _LABEL_BOOST_SLOPE
+    // (2.2 on mobile, 2.7 on desktop). Reads the same two ends as the ramp, so zoom 0 is still exactly 1.0.
+    const minS = _MIN_S;
+    const maxS = _MAX_S;
     const t = (itemScale - minS) / (maxS - minS);
     if (t <= 1) return 1 + _LABEL_BOOST_SLOPE * t;
     // Past maxS (deep zoom): heavily reduced slope: the deep half reveals
@@ -1270,26 +1675,90 @@ function _computeLabelBoost(itemScale) {
 }
 
 // Reveal thresholds on the --zoom scale, fixed points rather than the old viewport item count (which shifted
-// with window size and local density). The ladder reads: images (see below), 0.2 titles, 0.3 subtitle, 0.45
-// authors, 0.55 large tier, 0.65 source.
+// with window size and local density). The ladder reads: images (see below), 0.158 titles (0.105 on the unfiltered map; growing to their full
+// measure by 0.35), 0.4 subtitle, 0.55 authors and large tier, 0.65 source.
 
 // The one rung that differs by device. Both sides of the trade changed when the small tier moved inline: a
 // reveal costs no requests, only decode and resident bitmap memory, which is a desktop nuisance and a mobile
 // ceiling. desktop 0.05: the map opens at zoom 0, so 0.1 meant a tenth of the way up before the first real
 // thumbnail.
-const STUB_REVEAL_ZOOM = isMobile ? 0.15 : 0.05;
-const LABEL_REVEAL_ZOOM = 0.2;
-// Below this the subtitle/authors/source nodes don't exist at all (see _ensureLabelStack). Set just under LABEL_REVEAL_ZOOM so they are in the DOM before anything can reveal them: created at their own crossing they would pop in at full opacity.
-const LABEL_STACK_ZOOM = 0.18;
+const STUB_REVEAL_ZOOM = 0.1; //isMobile ? 0.15 : 0.05;
+/* The item scale at which a title is worth showing. What the rung is really about is how big the pictures are: a
+   title beside a speck is noise, and the threshold was picked by looking at the map, not at the number. It used to
+   be written as a zoom, 0.2, which was the same statement while the ramp ran from 0.03 — and silently stopped
+   being it when the floor moved, because every zoom now meets a larger item than it did. A 24-item subset, fitted
+   at 0.2011 against a rung of 0.2, had titles; the same subset fitted at 0.1693 against the same 0.2 lost them,
+   though it is the same close-up of the same set at the same thumbnail size. Held as a scale, the rung follows the
+   ramp wherever it goes, and every subset is labelled exactly as it was: the small ones that fit deep, and not the
+   large ones that fit shallow, where a title per item is more text than the view can hold. */
+/* Titles appear at zoom 0.158 on both: the scale below on the desktop ramp, and a phone waits for that same zoom. */
+const LABEL_REVEAL_S = 0.07;
+/* The unfiltered map shows its titles earlier, at zoom 0.105, on desktop and phone alike. It has no fit behind it: its positions spread
+   by (1 + zoom * _MAP_ZOOM_RANGE) while the thumbnails grow far more slowly, so between the overview and the rung
+   above it was a thinning field of unlabelled thumbnails (about 46 on screen at zoom 0.1 in a 1280 x 800 window,
+   covering 1.6% of it), sparser than any filtered map, which is contracted to its coverage and lands with titles.
+   A phone thins faster still (about 18 on screen at that zoom).
+   A filtered map keeps LABEL_REVEAL_S, so which subsets land labelled is unchanged. That matters most on a phone,
+   where this zoom is below the 0.11 its mid-sized subsets land at and would label them all. */
+const LABEL_REVEAL_S_OPEN = 0.06;
+// The zooms that reach them, since that is what the gates and the crossings are written against.
+// On a phone the title waits for the zoom a desktop window shows it at (LABEL_REVEAL_S on the desktop ramp, 0.040 to 0.135), not for the same item scale: the ramp is steeper there and a phone holds far fewer titles.
+let _LABEL_REVEAL_ZOOM_BASE, _LABEL_REVEAL_ZOOM_OPEN;
+_onModeChange(() => {
+    _LABEL_REVEAL_ZOOM_BASE = isMobile
+        ? (LABEL_REVEAL_S - 0.040) / ((0.03 * 4.5 - 0.040) * 2)
+        : (LABEL_REVEAL_S - _MIN_S) / ((_MAX_S - _MIN_S) * 2);
+    // Written against the desktop ramp on both, like the phone's base rung above: the same zoom, not the same scale.
+    _LABEL_REVEAL_ZOOM_OPEN = (LABEL_REVEAL_S_OPEN - 0.040) / ((0.03 * 4.5 - 0.040) * 2);
+});
+/** The title's rung for the view on screen: the earlier one while nothing is filtered (the same test as getMinZoom's). */
+function _labelRevealZoom() {
+    return (activeTag || (searchQuery || '').trim()) ? _LABEL_REVEAL_ZOOM_BASE : _LABEL_REVEAL_ZOOM_OPEN;
+}
+// Below this zoom the subtitle/authors/source nodes don't exist at all on desktop (see _ensureLabelStack). Set just under the title's rung so they are in the DOM before anything can reveal them: created at their own crossing they would pop in at full opacity. A phone's threshold is _labelStackZoom.
+function _labelStackZoomDesktop() {
+    return _labelRevealZoom() - 0.02;
+}
+/** Below this zoom no item needs its label stack. Desktop builds it just under the title's rung, because hovering a
+ *  title reveals the subtitle under it; a phone has no hover, so its stacks wait until just under the subtitle's own
+ *  rung (shifted with it on a filtered map), and a subset landing between the two, as a tag tapped in a detail
+ *  usually does, builds none. */
+function _labelStackZoom() {
+    return isMobile ? _labelRung(LABEL_SUB_REVEAL_ZOOM) - 0.02 : _labelStackZoomDesktop();
+}
+
+/* Leaving an open item for the map, a phone holds the map's titles and their label stacks back until the move is
+   over. The way out is the heaviest moment a phone has: the detail's large image and its layout go, the camera fits
+   the map, every item changes class and place in the same few hundred milliseconds. A tag tapped in the detail lands
+   close enough in for the titles to show, and revealing them inside that window (a fade and a rescale on each title,
+   each its own layer, and a stack built for each) took iOS Safari down every time the reveal threshold moved below
+   that landing. Once the map is still the same titles cost little, so they fade in then. Only this way out is held:
+   titles already showing never blink for a move, and desktop has the memory to keep its titles moving with the map. */
+let _mapLabelHold = false;
+function _holdMapLabelsThroughMove() {
+    _mapLabelHold = true;
+    // The first look waits out the exit's own length, so a move not yet declared cannot read as settled. _afterSettled then waits for the exit's tail too (the stagger reveal, armed for a beat after the move on a clock of its own) and any camera move after it, and gives up waiting after 3s.
+    const moving = () => _viewTransitionActive() || _pending('monad.staggerReveal') || _pending('monad.staggerRevealFrame');
+    _after('render.mapLabelHold', () => _afterSettled('render.mapLabelHold', _releaseMapLabelHold, { busy: moving }), SLOW_MS);
+}
+function _releaseMapLabelHold() {
+    _mapLabelHold = false;
+    _scheduleUpdate();
+}
+/** Whether the map's titles show: past the reveal zoom, and not held for a phone's way out of an item. */
+function _mapLabelsRevealed() {
+    return zoom > _labelRevealZoom() && !_mapLabelHold;
+}
 // The three rungs below the title, mirroring --map-rung-sub / --map-rung-authors / --map-rung-source in :root;
-// keep both sides in step.
-const LABEL_SUB_REVEAL_ZOOM = 0.3;
-const LABEL_AUTHORS_REVEAL_ZOOM = 0.45;
-const LABEL_SOURCE_REVEAL_ZOOM = 0.65;
+// keep both sides in step. Subtitle and authors were moved in from 0.3 and 0.45, so a title has room to reach its
+// full measure (_mapTitleMaxCh) before the first line arrives under it.
+const LABEL_SUB_REVEAL_ZOOM = 0.45;
+const LABEL_AUTHORS_REVEAL_ZOOM = 0.6;
+const LABEL_SOURCE_REVEAL_ZOOM = 0.75;
 
 /** A rung of the label ladder for the view on screen. On a filtered map (a search or a tag) the camera starts at the
  *  subset's fitted zoom rather than at 0, so the fixed rungs came in within a few wheel steps of it; there they are
- *  measured against the range left above the fit instead. The title's own rung (LABEL_REVEAL_ZOOM) stays fixed, the
+ *  measured against the range left above the fit instead. The title's own rung (_labelRevealZoom) is not shifted, the
  *  unfiltered map (fit 0) is unchanged, and the monad's detail, which shares the CSS rungs, keeps the base values. */
 function _labelRung(base) {
     if (viewMode !== 'map' && viewMode !== 'search') return base;
@@ -1319,6 +1788,20 @@ function _syncLabelRungs() {
     }
 }
 
+/* A resting map title's measure grows with the zoom: MAP_TITLE_MIN_CH at its own rung, MAP_TITLE_MAX_CH a little
+   before the subtitle's (shifted with it on a filtered map), and an ellipsis ends what does not fit in between. The
+   shown titles run to a median of about 23 characters: 16ch fits a third of them as they appear, 35ch three
+   quarters. Whole ch, so the titles are laid out again only when a character's worth is gained, not on every
+   step of a pinch; _setViewportScale writes it to --map-title-ch, and the hover rules open a hovered title past it. */
+const MAP_TITLE_MIN_CH = 15;
+const MAP_TITLE_MAX_CH = 40;
+function _mapTitleMaxCh(z) {
+    const from = _labelRevealZoom();
+    const to = _labelRung(LABEL_SUB_REVEAL_ZOOM) - 0.05;
+    const t = _clamp01((z - from) / Math.max(0.01, to - from));
+    return Math.round(MAP_TITLE_MIN_CH + (MAP_TITLE_MAX_CH - MAP_TITLE_MIN_CH) * t);
+}
+
 /** Fill fraction of the viewport a fitted subset's bounding box should span; fewer items get more padding so they
  *  don't cluster at the edges around an empty centre. */
 function _fitMarginForCount(count) {
@@ -1330,8 +1813,13 @@ function _fitMarginForCount(count) {
 
 /** Usable span in px for a fitted bounding box along one viewport axis: the count-based margin fraction, capped
  *  so an absolute edge reserve stays free on each side. */
+/* The base of that reserve, before the subset's own overhangs are added (_fitEdgeReservesPx). Fixed in px it was set
+   in a 1440 x 900 window, where it is a tenth of each axis, and a smaller window kept all of it: a 320px-tall one
+   gave a tag's subset barely half its height, with 80px empty above and below. It is now at most that tenth of the
+   window, so a small window keeps the proportions of the one the values were set in, and a larger one keeps them. */
 const _FIT_EDGE_RESERVE_X = 150;
 const _FIT_EDGE_RESERVE_Y = 90;
+const _FIT_EDGE_RESERVE_SHARE = 0.1;
 // Ceiling on what one side's reserve may claim, as a fraction of the axis extent.
 const _FIT_EDGE_RESERVE_MAX_FRAC = 0.25;
 /* Phones get a lower cap than 0.25 for a reason specific to them: the root font is fluid, so 1rem is ~3% of a
@@ -1351,11 +1839,11 @@ function _fitSpanFor(count, extentPx, reservePx) {
 
 /** Visual overhangs (px) of a fitted subset around its ANCHOR bounding box at landing zoom z.
  *  - imgH: max visual image height in the subset, from the --w area normalisation at the zoom's item scale
- *  (placeholders at half size), falling back to 4:3 when imageMeta is missing.
+ *  (placeholders at 0.35 size), falling back to 4:3 when imageMeta is missing.
  *  - labelH: rendered height of whatever of the stack is revealed at z, rung by rung on the same unscaled offsets
  *  the CSS is built from; title 3.3rem, subtitle 2.9rem, authors and source ~2rem each. */
 function _fitVisualOverhangs(z, isVisible) {
-    const minS = 0.03, maxS = 0.03 * _MAX_S_MUL;
+    const minS = _MIN_S, maxS = _MAX_S;
     const zc = _clamp01(z);
     // Mirrors _computeItemScale exactly (incl. the deep-half kink, moot at
     // fit zooms which cap at 0.5).
@@ -1377,14 +1865,14 @@ function _fitVisualOverhangs(z, isVisible) {
             wVmin = 40 * Math.sqrt(4 / 3);
             hVmin = 40 * Math.sqrt(3 / 4);
         }
-        if (it._isPlaceholderImg) { hVmin *= 0.5; wVmin *= 0.5; }
+        if (it._isPlaceholderImg) { hVmin *= 0.35; wVmin *= 0.35; }
         if (hVmin > maxHVmin) maxHVmin = hVmin;
         if (wVmin > maxWVmin) maxWVmin = wVmin;
     }
     const imgH = maxHVmin * vminPx * s;
     const imgHalfW = maxWVmin * vminPx * s / 2;
     let labelH = 0, titleHalfW = 0;
-    if (z > LABEL_REVEAL_ZOOM) {
+    if (z > _labelRevealZoom()) {
         const remPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
         const h2Scale = 0.25 * _computeLabelBoost(s);
         let stackRem = 3.3;
@@ -1392,8 +1880,8 @@ function _fitVisualOverhangs(z, isVisible) {
         if (zc > _labelRung(LABEL_AUTHORS_REVEAL_ZOOM)) stackRem += 2.1;
         if (zc > _labelRung(LABEL_SOURCE_REVEAL_ZOOM)) stackRem += 2.0;
         labelH = stackRem * remPx * h2Scale;
-        // Title width cap: 35ch at 2rem is about 35 * 1.1rem unscaled. Real titles are often shorter, so this errs toward more edge room, never less.
-        titleHalfW = 35 * 1.1 * remPx * h2Scale / 2;
+        // Title width cap: the measure at this zoom (_mapTitleMaxCh), each ch at 2rem about 1.1rem unscaled. Real titles are often shorter, so this errs toward more edge room, never less.
+        titleHalfW = _mapTitleMaxCh(zc) * 1.1 * remPx * h2Scale / 2;
     }
     return { imgH: imgH, labelH: labelH, imgHalfW: imgHalfW, titleHalfW: titleHalfW };
 }
@@ -1426,8 +1914,8 @@ function _mapLabelExtentsPx() {
 function _fitEdgeReservesPx(zHint, isVisible) {
     const o = _fitVisualOverhangs(zHint, isVisible);
     return {
-        x: _FIT_EDGE_RESERVE_X + Math.max(o.imgHalfW, o.titleHalfW),
-        y: _FIT_EDGE_RESERVE_Y + (o.imgH + o.labelH) / 2
+        x: Math.min(_FIT_EDGE_RESERVE_X, __mainVW() * _FIT_EDGE_RESERVE_SHARE) + Math.max(o.imgHalfW, o.titleHalfW),
+        y: Math.min(_FIT_EDGE_RESERVE_Y, window.innerHeight * _FIT_EDGE_RESERVE_SHARE) + (o.imgH + o.labelH) / 2
     };
 }
 
@@ -1456,14 +1944,18 @@ function _subsetTargetZoom(n) {
 }
 function _subsetTargetZoomFor(n, areaPx) {
     const vminPx = Math.min(window.innerWidth, window.innerHeight) / 100; // px per vmin unit
-    const minS = 0.03, maxS = 0.03 * _MAX_S_MUL;
+    const minS = _MIN_S, maxS = _MAX_S;
     // FILL budgets only the thumbnails, but each item also carries a title and, past the deep boundary, the
     // subtitle/authors/source stack, so the real footprint is a multiple of the image.
-    // Window-area fraction the subset's thumbnails should cover. Lowered from 0.03 when the desktop max item scale
-    // dropped (7.875 to 4.5): the target is an item scale, so smaller images at every zoom meant a higher landing
-    // zoom and a harder contraction toward the centre for the same coverage. 0.015 lands near the old zooms and a
-    // touch softer (the subset keeps ~15-40% of its UMAP spread, against ~10-20% at 0.03). A phone's max scale never
-    // changed, so it keeps 0.03.
+    /* Window-area fraction the subset's thumbnails should cover. Lowered from 0.03 when the desktop max item scale
+       dropped (7.875 to 4.5): the target is an item scale, so smaller images at every zoom meant a higher landing
+       zoom and a harder contraction toward the centre for the same coverage. A phone's max scale never changed, so
+       it keeps 0.03.
+       Left at 0.015 through all of this. Raising it was tried, to push the landing zoom back over the label rung:
+       it did that, and it made the thumbnails bigger with it, while the subset's share of the window did not move
+       at all — _breatheLayout contracts toward a target, so coverage is already held steady and was never what
+       drifted. The rung itself was what drifted (see LABEL_REVEAL_S), so that is where the fix belongs, and this
+       keeps budgeting thumbnail area exactly as before. */
     const FILL = isMobile ? 0.03 : 0.015;
     const ITEM_W = 40;   // typical unscaled item width in vmin (--w is area-normalized)
     const targetS = Math.sqrt(FILL * areaPx / Math.max(1, n)) / (ITEM_W * vminPx);
@@ -1481,9 +1973,8 @@ function _fitVisibleBounds(isVisible, animate) {
     const bScale = 1 - 2 * buffer;
     const vw = __mainVW();
     const vh = window.innerHeight;
-    const padLR = vw * 0.05;
-    const hInset = padLR * 2 + __mapTagOcclusionPx();
-    const baseSq = Math.min(vw - hInset, vh);
+    // The square the map is drawn in, not one of this fit's own: a fit to any other width lands off centre.
+    const baseSq = getBaseSquareSize();
 
     // Compute bounding box in _dx/_dy space
     let minDx = Infinity, maxDx = -Infinity, minDy = Infinity, maxDy = -Infinity;
@@ -1560,6 +2051,7 @@ let _lastLabelBoostStr = '';
 let _lastLabelBoostNum = -1;
 let _lastLabelOpacityStr = '';
 let _lastLabelOpacityNum = -1;
+let _lastTitleChStr = '';
 // Holds the release of the lagging border denominator (--item-scale-border).
 // Interaction step sizes: small enough to be imperceptible mid-gesture.
 const _ITEM_SCALE_STEP = 0.001;
@@ -1569,9 +2061,9 @@ const _LABEL_OPACITY_STEP = 0.03;
 function _setViewportScale() {
     const s = _computeItemScale();
     const lb = _computeLabelBoost(s);
-    // Label opacity is a single binary crossing at LABEL_REVEAL_ZOOM; the visible fade comes from the elements' own
+    // Label opacity is a single binary crossing at _labelRevealZoom(); the visible fade comes from the elements' own
     // 0.33s transitions.
-    const lo = (zoom > LABEL_REVEAL_ZOOM) ? 0.7 : 0;
+    const lo = _mapLabelsRevealed() ? 0.7 : 0;
 
     const de = document.documentElement.style;
     const interacting = isInteracting;
@@ -1590,7 +2082,7 @@ function _setViewportScale() {
             _cancel('render.borderLag');
             _after('render.borderLag', function() {
                 document.documentElement.style.removeProperty('--item-scale-border');
-            }, UI_TRANS_MS);
+            }, SLOW_MS);
         } else if (interacting || (_lastItemScaleNum > 0 && s > _lastItemScaleNum * 1.02)) {
             // Live interaction, or a meaningful RAISE (images growing): never keep
             // a stale denominator: let the border track --item-scale immediately.
@@ -1621,75 +2113,16 @@ function _setViewportScale() {
         _lastLabelOpacityNum = lo;
     }
 
+    // Already whole ch, so it changes a couple of dozen times across the zoom range and needs no interaction step of its own.
+    const tchStr = String(_mapTitleMaxCh(zoom));
+    if (tchStr !== _lastTitleChStr) {
+        de.setProperty('--map-title-ch', tchStr);
+        _lastTitleChStr = tchStr;
+    }
+
     // Stub mode: reveal real thumbs for visible items past STUB_REVEAL_ZOOM, which leads the label reveal.
     _stubReconcileFromViewport();
 }
-
-// Compute attraction (similarity) matrix based on shared tags
-function computeAttraction(items) {
-    // Output shape unchanged: enhanced[a][b] = min(1, jaccard(a,b) + 0.1 * sum_k jaccard(a,k)*jaccard(k,b)), diagonal 1.
-    const N = items.length;
-    const allTags = [...new Set(items.flatMap(item => item.tags))];
-    const tagIndex = Object.fromEntries(allTags.map((tag, i) => [tag, i]));
-
-    // Sparse tag vectors: sorted Int32Array of tag indices per item.
-    const sv = items.map(item => {
-        const ids = [...new Set(item.tags.map(t => tagIndex[t]))];
-        ids.sort((a, b) => a - b);
-        return Int32Array.from(ids);
-    });
-
-    const similarity = _sortedOverlapRatio;
-
-    // Direct similarity, stored densely for output plus per-item adjacency lists of the nonzero neighbours, so the two-hop pass skips zero pairs: O(N^3) becomes roughly O(N * k^2).
-    const dir = new Float64Array(N * N);
-    const nbr = Array.from({ length: N }, () => []); // [neighbourIndex, sim]
-    for (let i = 0; i < N; i++) {
-        dir[i * N + i] = 1; // diagonal forced to 1 (matches original output)
-        const vi = sv[i];
-        for (let j = i + 1; j < N; j++) {
-            const s = similarity(vi, sv[j]);
-            if (s > 0) {
-                dir[i * N + j] = s;
-                dir[j * N + i] = s;
-                nbr[i].push(j, s); // flat [idx, sim, idx, sim, ...] to avoid sub-arrays
-                nbr[j].push(i, s);
-            }
-        }
-    }
-
-    // enhanced = direct + 0.1 * (direct · direct), only over nonzero paths.
-    const enh = new Float64Array(N * N);
-    enh.set(dir);
-    for (let i = 0; i < N; i++) {
-        const ni = nbr[i];
-        const base = i * N;
-        for (let a = 0; a < ni.length; a += 2) {
-            const k = ni[a];
-            const w = 0.1 * ni[a + 1]; // 0.1 * dir[i][k]
-            const nk = nbr[k];
-            for (let b = 0; b < nk.length; b += 2) {
-                const j = nk[b];
-                if (j === i) continue;
-                enh[base + j] += w * nk[b + 1]; // dir[k][j]
-            }
-        }
-    }
-
-    // Materialize to the id-keyed object-of-objects the rest of the app expects.
-    const enhanced = {};
-    for (let i = 0; i < N; i++) {
-        const row = {};
-        const base = i * N;
-        const idi = items[i].id;
-        for (let j = 0; j < N; j++) {
-            row[items[j].id] = (i === j) ? 1 : Math.min(1, enh[base + j]);
-        }
-        enhanced[idi] = row;
-    }
-    return enhanced;
-}
-
 
 // Get angle from selected to item using direct UMAP positions
 function getRelativeAngle(item, selectedItem) {
@@ -1767,6 +2200,17 @@ function _syncMonadDetailVisible() {
 }
 
 /** Reset every scroll container: the monad's scroll must not survive zoom-out. */
+/** End a scroll of the open detail that is still running on after the finger has lifted. iOS goes on writing its
+ *  positions over the ones script sets, so the next item opened part of the way down; taking the scrolling away for
+ *  one layout ends it. */
+function _stopPageMomentum() {
+    const b = document.body;
+    if (!(b.scrollTop > 0)) return;
+    b.style.overflowY = 'hidden';
+    void b.offsetHeight;
+    b.style.removeProperty('overflow-y');
+}
+
 function _resetAllScrollTops() {
     // All three scroll roots: iOS Safari, desktop Safari and Chromium each treat them differently. Guarded because scrollTo can throw in embedded contexts and none of this is worth an exception.
     try {
@@ -1796,6 +2240,139 @@ function _reflow(el = document.body) {
     return el.offsetHeight;
 }
 
+/* Thinning the titles, wherever the primary input cannot hover (isTouchFirst). With a mouse, a title written over
+   another is pointed at and comes forward, so every title is kept; without hover, overlapping titles stay unreadable.
+   Small screens are where they overlap: a filtered subset lands with its titles written over one another, and worst
+   in a short, wide window, since the desktop page's type follows the window's width and its layout the height (a tag
+   zoomed two steps past its fit: 63 of 70 titles overlapping at 812 x 340, 2 of 28 at 1440 x 900). The titles are
+   taken nearest the centre of the screen first and each is kept only if it clears every title kept before it; the
+   rest fade out on their own opacity transition. Past the subtitle's rung a title is measured with the lines showing
+   under it, which would otherwise run through the next title down; pictures and the screen's edges are not
+   compared.
+   A title shows only once a pass has cleared it (.label-cleared; the stylesheet keeps an uncleared one out, under
+   html.label-vetting), rather than showing at once and being taken away again when the pass gets to it: that was a
+   title flashing up for a frame or a fade's worth whenever a zoom crossed the title's rung, or a camera move ended
+   on titles the pass had been waiting to measure. A title the pass stops measuring (off screen, filtered out, below
+   the rung) loses its clearance and is measured afresh before it shows again.
+   There is no timer in it. A pass runs in the frame after the update that asked for it, at most once per frame and
+   at most every LABEL_DECLUTTER_GAP_MS while the camera moves (a trailing pass follows the last update). An item lit by the idle walk always keeps its title. The one
+   thing it waits for is a programmed animation, a zoom or a view change, because the rectangles it reads are then
+   mid-flight; it looks again each frame and runs in the first frame after. Nearer the centre wins, so a title the
+   reader drags into the middle takes the place of one further out, with two exceptions. A title that is showing gets
+   a small head start over one that is not, so a pan does not flip between two that nearly collide. And one that has
+   only just appeared (LABEL_KEEP_NEW_MS) is kept ahead of everything that is not, so a zoom that brings titles in
+   does not take one back a step later for a newcomer nearer the centre; for that moment only, it goes no sooner than
+   it runs into another title that is showing. Holding every showing title that way, and not just a new one, kept a
+   title dragged into the middle hidden for as long as anything showing was in its way.
+   TEMPORARY, for finding what stops a phone: ?labels=off in the page's address skips the pass altogether. */
+const LABEL_DECLUTTER_GAP_MS = 100;
+const LABEL_KEEP_NEW_MS = 1000;
+const _LABEL_DEBUG = (typeof location !== 'undefined' && new URLSearchParams(location.search).get('labels')) || '';
+let _declutterRaf = 0, _declutterTimer = 0, _declutterLast = 0;
+const _declutterCleared = new Set();   // articles carrying .label-cleared
+document.documentElement.classList.toggle('label-vetting', isTouchFirst && _LABEL_DEBUG !== 'off');
+function _scheduleMapLabelDeclutter() {
+    if (!isTouchFirst || _LABEL_DEBUG === 'off' || _declutterRaf) return;
+    _declutterRaf = requestAnimationFrame(_declutterFrame);
+}
+function _declutterFrame() {
+    _declutterRaf = 0;
+    if (viewMode !== 'map' && viewMode !== 'search') return;
+    if (_viewTransitionActive()) {
+        _declutterRaf = requestAnimationFrame(_declutterFrame);
+        return;
+    }
+    const wait = LABEL_DECLUTTER_GAP_MS - (performance.now() - _declutterLast);
+    if (wait > 0) {
+        if (!_declutterTimer) _declutterTimer = setTimeout(() => { _declutterTimer = 0; _scheduleMapLabelDeclutter(); }, wait);
+        return;
+    }
+    _declutterLast = performance.now();
+    _declutterMapLabels();
+}
+function _declutterMapLabels() {
+    if (viewMode !== 'map' && viewMode !== 'search') return;
+    const vw = window.innerWidth, vh = window.innerHeight;
+    const cx = vw / 2;
+    const cands = [];
+    const now = performance.now();
+    if (_mapLabelsRevealed()) {
+        // One read pass: every rect is taken before any class is written.
+        // The lines under the titles show at the stylesheet's rungs, read from it so the two cannot disagree. Without a subtitle, authors and source each move up one rung (as in the stylesheet).
+        const rs = getComputedStyle(document.documentElement);
+        const z = parseFloat(rs.getPropertyValue('--zoom'));
+        const rungs = ['--map-rung-sub', '--map-rung-authors', '--map-rung-source'].map((p) => z > parseFloat(rs.getPropertyValue(p)));
+        for (let i = 0, len = items.length; i < len; i++) {
+            const item = items[i];
+            const a = item._article;
+            if (!a || item._mapOffscreen) continue;
+            const cl = a.classList;
+            if (cl.contains('tag-filtered-out') || cl.contains('search-hidden') || cl.contains('tag-transition-hide')) continue;
+            const h2 = a.querySelector('h2');
+            const img = a.querySelector('img');
+            if (!h2 || !img) continue;
+            const hr = h2.getBoundingClientRect();
+            const ir = img.getBoundingClientRect();
+            if (hr.width < 1 || hr.bottom < 0 || hr.top > vh || hr.right < 0 || hr.left > vw) continue;
+            // The title's box carries 0.5em of empty padding above its text, scaled with it: only the text counts.
+            const sc = h2.offsetHeight > 0 ? hr.height / h2.offsetHeight : 1;
+            const padTop = _h2PadTopPx(h2) * sc;
+            const dcx = (ir.left + ir.right) / 2 - cx, dcy = (ir.top + ir.bottom) / 2 - vh / 2;
+            const shown = cl.contains('label-cleared');
+            const d2 = dcx * dcx + dcy * dcy;
+            const pri = cl.contains('idle-hover') ? -2e12
+                : (shown && now - (a._clearedAt || 0) < LABEL_KEEP_NEW_MS) ? -1e12 + d2
+                : d2 * (shown ? 0.7 : 1);
+            const c = { a, l: hr.left - 2, r: hr.right + 2, t: hr.top + padTop, b: hr.bottom, pri };
+            if (rungs[0] && item._labelStackBuilt) {
+                const sub = cl.contains('has-sub');
+                const lines = [sub && rungs[0] && a.querySelector('h3'), rungs[sub ? 1 : 0] && a.querySelector('.detail-fields .authors'), rungs[sub ? 2 : 1] && a.querySelector('.detail-fields .source')];
+                for (const n of lines) {
+                    if (!n) continue;
+                    const nr = n.getBoundingClientRect();
+                    if (nr.width < 1 || nr.height < 1) continue;
+                    if (nr.left - 2 < c.l) c.l = nr.left - 2;
+                    if (nr.right + 2 > c.r) c.r = nr.right + 2;
+                    if (nr.bottom > c.b) c.b = nr.bottom;
+                }
+            }
+            cands.push(c);
+        }
+        cands.sort((x, y) => x.pri - y.pri);   // stable: ties keep the collection's order
+        const kept = [];
+        for (let i = 0; i < cands.length; i++) {
+            const c = cands[i];
+            let ok = true;
+            for (let k = 0; ok && k < kept.length; k++) {
+                const o = kept[k];
+                if (c.l < o.r && c.r > o.l && c.t < o.b && c.b > o.t) ok = false;
+            }
+            c.keep = ok;
+            if (ok) kept.push(c);
+        }
+    }
+    // Write pass, change-guarded against the element's own class, so a class list rebuilt elsewhere cannot leave it out of step.
+    const seen = new Set();
+    for (let i = 0; i < cands.length; i++) {
+        const c = cands[i];
+        seen.add(c.a);
+        if (c.keep !== c.a.classList.contains('label-cleared')) {
+            c.a.classList.toggle('label-cleared', c.keep);
+            if (c.keep) c.a._clearedAt = now;
+        }
+        if (c.keep) _declutterCleared.add(c.a); else _declutterCleared.delete(c.a);
+    }
+    // Anything cleared but not measured this pass (below the reveal zoom, off screen, filtered out) is measured again before its title shows.
+    for (const a of _declutterCleared) {
+        if (!seen.has(a)) { a.classList.remove('label-cleared'); _declutterCleared.delete(a); }
+    }
+}
+let _h2PadTopCache = 0;
+function _h2PadTopPx(h2) {
+    if (!_h2PadTopCache) _h2PadTopCache = parseFloat(getComputedStyle(h2).paddingTop) || 0;
+    return _h2PadTopCache;
+}
+
 /** Recompute derived state and apply DOM updates/transforms for the active view. */
 function update() {
     // A phone's detail sits at zoom 1: an interrupted zoom animation can't leave it half open (text half faded, page not scrolling).
@@ -1804,7 +2381,7 @@ function update() {
 
     // Keep the About pane open across layout updates (e.g., resize).
     // Only auto-hide it if we somehow ended up visible while not on #about.
-    if (_infoOverlayRef.classList.contains('visible') && !(window.location.hash || '').startsWith('#about')) hideInfo(false);
+    if (infoIsOpen() && !(window.location.hash || '').startsWith('#about')) closeInfo(false);
 
     
     _updateActiveView();
@@ -1875,9 +2452,9 @@ function update() {
         if (zoomedIn && selectedMonadId) _syncMonadNativeSize();
     }
 
-    // Toggle labels-hidden at the LABEL_REVEAL_ZOOM crossing, matching the --label-opacity flip: the visibility gates and the opacity must flip together.
+    // Toggle labels-hidden at the _labelRevealZoom() crossing, matching the --label-opacity flip: the visibility gates and the opacity must flip together.
     if (viewMode === 'map' || viewMode === 'search') {
-        const labelsHidden = zoom <= LABEL_REVEAL_ZOOM;
+        const labelsHidden = !_mapLabelsRevealed();
         if (labelsHidden !== _prevLabelsHidden) {
             document.body.classList.toggle('labels-hidden', labelsHidden);
             _prevLabelsHidden = labelsHidden;
@@ -2029,7 +2606,9 @@ function _measureMonadTextOverflow(article) {
 
     // .text-fits-all is the narrower verdict: everything is on screen, so the "more below" mask has nothing to
     // foreshadow and the expand affordance nothing to reveal. It covers two cases.
-    const wholePx = (clampLines + _MONAD_TEXT_CLAMP_SLACK_LINES) * lineHeightPx + 2;
+    // The slack is the stylesheet's to take away (--text-fit-slack): in a window too short for it, the clamp is the limit.
+    const slack = parseFloat(cs.getPropertyValue('--text-fit-slack'));
+    const wholePx = (clampLines + (Number.isFinite(slack) ? slack : _MONAD_TEXT_CLAMP_SLACK_LINES)) * lineHeightPx + 2;
     const fitsAll = naturalHeight <= wholePx;
     const needsRaisedCap = fitsAll && naturalHeight > clampLines * lineHeightPx + 2;
     if (needsRaisedCap) {
@@ -2130,8 +2709,25 @@ function updateMapView() {
         const offX = (vw - sq) / 2;
         const offY = (vh - sq) / 2;
         // Mobile runs its own loop and does no label cull, so the stack build
-        // keys on the article cull alone. Same zoom gate as the desktop loop.
-        const _wantLabelStack = zoom > LABEL_STACK_ZOOM;
+        // keys on the article cull alone. Its zoom gate is the subtitle's rung rather than the title's (_labelStackZoom).
+        // Items a tag has filtered out are skipped: a subset fitted from a
+        // detail lands close in, and building stacks for every hidden item
+        // around it (hundreds of nodes for a dozen titles) is what took a
+        // phone down. An entering item builds its own (_revealScattered).
+        // Nothing is built while the way out of an item holds the titles back (_mapLabelHold): its release re-runs this.
+        const _wantLabelStack = zoom > _labelStackZoom() && !_mapLabelHold;
+        /* The phone culls with display: none, not the desktop's content-visibility, and an element coming out of
+           display: none has no style to transition FROM: an animated move that brings items on screen (a zoom-out, a
+           recentring) showed them at their destination at once while the ones already in view travelled. So while
+           a move is animating, an item coming on screen is first shown where it was — the off-screen translate it
+           kept, which is where it plausibly comes in from — and gets its destination only after one style pass for
+           the whole batch. Panning and pinching never get here (body.notransition), so they pay nothing. Items a
+           filter holds hidden are left out: they are invisible for the move, and a clearing filter fades them in
+           where they land, which they would otherwise still be travelling to. */
+        const _b = document.body.classList;
+        const _revealFrom = !_still() && !_b.contains('notransition')
+            && (_b.contains('animated') || _b.contains('zoom-animating'));
+        let _revealing = null;
         // Loop over all items.
         for (let i = 0, len = items.length; i < len; i++) {
             const item = items[i];
@@ -2140,7 +2736,12 @@ function updateMapView() {
             const article = getOrCreateArticle(item);
             // Viewport culling (generous margin for rendering)
             const offscreen = x < -margin || x > vw + margin || y < -margin * 2 || y > vh + margin;
-            _setArticleTranslate(article, x, y, offscreen);
+            if (_revealFrom && !offscreen && item._mapOffscreen && article._txInitialized
+                && !article.classList.contains('tag-filtered-out') && !article.classList.contains('tag-transition-hide')) {
+                (_revealing || (_revealing = [])).push(article, x, y);
+            } else {
+                _setArticleTranslate(article, x, y, offscreen);
+            }
             if (offscreen !== !!item._mapOffscreen) {
                 item._mapOffscreen = offscreen;
                 article.classList.toggle('map-offscreen', offscreen);
@@ -2148,9 +2749,19 @@ function updateMapView() {
                 // stranded empty/failed src gets recovered once movement settles.
                 if (!offscreen) _noteItemRevealed();
             }
-            if (_wantLabelStack && !offscreen && !item._labelStackBuilt) _ensureLabelStack(item);
+            if (_wantLabelStack && !offscreen && !item._labelStackBuilt
+                && !article.classList.contains('tag-filtered-out') && !article.classList.contains('tag-transition-hide')) _ensureLabelStack(item);
+        }
+        if (_revealing) {
+            // One style pass commits the batch at its old translate (reading a computed value forces it); written
+            // after it, the destination is a change the article's transition runs.
+            void getComputedStyle(_revealing[0]).transform;
+            for (let k = 0; k < _revealing.length; k += 3) {
+                _setArticleTranslate(_revealing[k], _revealing[k + 1], _revealing[k + 2], false);
+            }
         }
         _setViewportScale();
+        _scheduleMapLabelDeclutter();
         return;
     }
 
@@ -2164,7 +2775,7 @@ function updateMapView() {
     const _lblDown = _lblExt.down;
     const _lblHalf = _lblExt.half;
     // Constant across the loop: below this zoom no item needs a label stack.
-    const _wantLabelStack = zoom > LABEL_STACK_ZOOM;
+    const _wantLabelStack = zoom > _labelStackZoomDesktop();
     for (let i = 0, len = items.length; i < len; i++) {
         const item = items[i];
         const posX = (buffer + item._dx * bScale) * sq + baseOffX;
@@ -2198,12 +2809,16 @@ function updateMapView() {
         if (_wantLabelStack && !labelsCullNow && !item._labelStackBuilt) _ensureLabelStack(item);
     }
     _setViewportScale();
+    _scheduleMapLabelDeclutter();
 }
 
 /* ══ MONAD VIEW (CONTINUED) ════════════════════════════════════════════════ */
 
 /** Update monad view for the current UI state: the centre card, and the ring of
  *  related items around it. One state: see the ring constants above. */
+/* Where the desktop card is drawn 15% larger: the stylesheet's own query for --monad-scale, so the centring here
+   reads the scale the card is actually drawn at. */
+const _monadCardLargeMQ = window.matchMedia('(min-width: 768px) and (min-height: 501px)');
 function updateMonadView() {
     if (!selectedMonadId || !_selectedMonadItem) return;
 
@@ -2214,8 +2829,6 @@ function updateMonadView() {
     const centerX = __mainCenterX();
     const centerY = vh / 2;
     const vminPx = Math.min(vw, vh) / 100;
-
-    const attractionRow = attractionMatrix[selectedMonadId];
 
     // Centre item. The title sits at the middle of the window, the image directly above it, everything else below: one anchor, and the only measurement behind it is the title's own height.
     const centerArticle = getOrCreateArticle(selectedItem);
@@ -2233,7 +2846,7 @@ function updateMonadView() {
     // The article's transform y is the image's bottom edge (width 0, justify-end, translateY(-100%)), and the title
     // is pinned to that same edge by `article h2 { top: 100% }`, growing downward from a top-centre transform
     // origin.
-    const monadScale = (vw >= 768 && !isMobile) ? 1.15 : 1.0;
+    const monadScale = (!isMobile && _monadCardLargeMQ.matches) ? 1.15 : 1.0;
     const h2H = parseFloat(centerArticle.style.getPropertyValue('--h2-offset-height')) || (3 * _rootRemPx());
     const titleMidBelowAnchor = (h2H / 2) * monadScale;
 
@@ -2274,80 +2887,78 @@ function updateMonadView() {
     /* Related items: one ring, anchored to the window rather than to the card, so it holds still across item swaps and while the card scrolls. Desktop only. */
     if (isMobile) return;
 
-    const ring = __monadRingGeom(vw, vh, imgBox.w / 2);
+    const ring = __monadRingGeom(vw, vh);
+
+    /* The ellipse is known here and nowhere earlier, and its proportions are what "evenly spaced" is measured
+       against, so the spreading happens now rather than once at load. The key is the only thing it depends on. */
+    const _rk = selectedMonadId + '|' + (ring.rx / ring.ry).toFixed(4);
+    if (_rk !== _ringAnglesKey) {
+        _breatheRingAngles(selectedMonadId, ring.rx, ring.ry);
+        _ringAnglesKey = _rk;
+    }
 
     for (let i = 0, len = items.length; i < len; i++) {
         const item = items[i];
         if (item.id === selectedMonadId) continue;
 
         const article = getOrCreateArticle(item);
-        const sim = (attractionRow && attractionRow[item.id]) || 0;
-        const radialT = (_pairRadialT && _pairRadialT[selectedMonadId] && _pairRadialT[selectedMonadId][item.id] != null)
-            ? _pairRadialT[selectedMonadId][item.id]
-            : __monadRadialT(sim);
-        const radius = __monadRingRadius(ring, radialT);
-        // The y is the article's bottom edge; half the image's visual height puts its CENTRE on the circle (see _monadImgHalfVmin).
-        _setArticleTranslate(article, ring.cx + item._monadCos * radius,
-            ring.cy + item._monadSin * radius + (item._monadImgHalfVmin || 0) * vminPx);
+        /* Hovering a ring item shows the next line down, so the subtitle and the authors have to be in the DOM to
+           be shown. On the map that is the zoom's job and nothing here crosses its threshold, so the ring asks for
+           its own: only for the items actually on it, and only once each — _ensureLabelStack returns on a second
+           call. */
+        if (!item._monadLow && !item._labelStackBuilt) _ensureLabelStack(item);
+        /* One point on the ellipse per item, its bearing from the centre: the cosine against the horizontal
+           semi-axis, the sine against the vertical one. The y is the article's bottom edge; half the image's
+           visual height puts its CENTRE on the curve (see _monadImgHalfVmin). */
+        _setArticleTranslate(article, ring.cx + item._monadCos * ring.rx,
+            ring.cy + item._monadSin * ring.ry + (item._monadImgHalfVmin || 0) * vminPx);
     }
 }
 
-/** The ring around a centre: its linked items plus the others ranked by similarity. Those over MONAD_SIM_CUTOFF join up to MONAD_VISIBLE_CAP, and if the ring is still short of MONAD_MIN_RELATED (linked items included) the next best with any similarity top it up. `inPool` narrows the candidates, as a tag filter does. */
-function _monadRingMembers(centerId, inPool) {
-    const attRow = attractionMatrix && attractionMatrix[centerId];
+/** The ring around a centre: its curated links first, then `similar` in the order prepare.js ranked it, until
+ *  MONAD_VISIBLE_CAP is reached counting the links — so the more curated relations an item has, the fewer merely
+ *  similar neighbours join them. The ranking and the "is this related at all" judgement both happen in the build
+ *  now (tf-idf cosine over title, abstract and tags, with a floor relative to each item's own best neighbour), so
+ *  what arrives here is already the answer and this only has to place it. A tag filter does not narrow it: the
+ *  ring is the item's neighbourhood either way, and the tag only decides how each neighbour is drawn.
+ *  An item with more than the cap in links keeps them all: a curated relation is never dropped. */
+function _monadRingMembers(centerId) {
+    const centre = _getTagItemById()[centerId];
     const linkedSet = _preLinkedSet[centerId] || new Set();
-    const ring = new Set();
-    const candidates = [];
-    for (const p of items) {
-        if (p.id === centerId) continue;
-        if (inPool && !inPool(p)) continue;
-        if (linkedSet.has(p.id)) { ring.add(p.id); continue; }
-        const att = (attRow && attRow[p.id]) || 0;
-        if (att > 0) candidates.push({ id: p.id, att });
+    const ring = new Set(linkedSet);
+    const ranked = (centre && centre.similar) || [];
+    for (const entry of ranked) {
+        if (ring.size >= MONAD_VISIBLE_CAP) break;
+        const id = entry && entry.id;
+        if (!id || id === centerId || linkedSet.has(id)) continue;
+        ring.add(id);
     }
-    candidates.sort((x, y) => y.att - x.att);
-    let shown = 0;
-    for (const c of candidates) {
-        if (c.att < MONAD_SIM_CUTOFF) break;
-        if (shown >= MONAD_VISIBLE_CAP) break;
-        ring.add(c.id);
-        shown++;
-    }
-    for (let i = 0; i < candidates.length && ring.size < MONAD_MIN_RELATED; i++) ring.add(candidates[i].id);
     return ring;
-}
-
-/** The ids allowed on the ring when an item was opened from a tag-filtered map, or null when the whole collection is. The ranking is re-run inside the tag's subset rather than filtered afterwards, so the subset gets its own best neighbours. A search query does not gate: it orders relevance rather than stating which items belong together. Mobile has no ring. */
-function _monadRingGate(centerId) {
-    const t = (activeTag || '').trim();
-    if (!t || isMobile || !centerId) return null;
-    return _monadRingMembers(centerId, p => p.tags && p.tags.includes(t));
 }
 
 // One-time setup when entering monad view: classes and CSS custom properties.
 function setupMonadClasses() {
     if (!selectedMonadId) return;
 
-    // Use precomputed linked ids/sets (built once during init)
-    _monadLinkedIds = _preLinkedIds[selectedMonadId] || [];
+    // Use the precomputed linked set (built once during init)
     _monadLinkedSet = _preLinkedSet[selectedMonadId] || new Set();
 
-    /* Narrowed to the active tag, if there is one. The linked sets go through the same gate, since updateMonadView and _scheduleMonadTierRetarget both read them to decide ring placement and image tier: a linked item left in here after being hidden would be given a position and a large image it never shows. */
-    const _ringGate = _monadRingGate(selectedMonadId);
-    if (_ringGate) {
-        _monadLinkedIds = _monadLinkedIds.filter(id => _ringGate.has(id));
-        _monadLinkedSet = new Set(_monadLinkedIds);
-    }
+    /* A tag no longer decides WHO is on the ring, only how they are drawn. The ring is the open item's own
+       neighbourhood, and narrowing it to the tag hid the part of that neighbourhood the tag does not reach — which
+       is exactly what a reader looking at a filtered map has no other way of seeing. The neighbours outside the
+       tag stay, as outlines: see .monad-ghost below and in the stylesheet. */
+    const _ghostTag = isMobile ? '' : (activeTag || '').trim();
 
     
     // Loop over all items: batch class + style changes per article to minimise
     // style invalidations that Safari evaluates eagerly (unlike Chrome/FF).
+    let _centreArticle = null;
     for (const item of items) {
         const article = getOrCreateArticle(item);
         // Single regex strips all view-specific and state classes at once.
         let cn = article.className
             /* center-front is EXIT state and belongs here; monad-leaving deliberately does NOT. */
-            .replace(/\b(search-hidden|monad-show-label|monad-center|monad-native-size|monad-zero|monad-low|monad-linked|monad-stagger-hide|center-front|tag-filtered-out|monad-text-geom-ready|map-offscreen|labels-culled)\b/g, '')
+            .replace(/\b(search-hidden|monad-show-label|monad-center|monad-native-size|monad-zero|monad-low|monad-ghost|monad-linked|monad-stagger-hide|center-front|tag-filtered-out|monad-text-geom-ready|map-offscreen|labels-culled)\b/g, '')
             .replace(/  +/g, ' ').trim();
         item._mapOffscreen = false;
         item._labelsCulled = false;
@@ -2362,8 +2973,11 @@ function setupMonadClasses() {
             // In the same pass as the class: see _monadCenterImgScale.
             if (img) img.style.setProperty('--scale', String(_monadCenterImgScale(article)));
             
-            // Keep subtitle/detail hidden until the new center item's text geometry is known.
-            _measureMonadTextGeometry(article);
+            // Keep subtitle/detail hidden until the new center item's text geometry is known. Measured after the
+            // loop, not here: a layout read in the middle of it made the browser restyle every article written so
+            // far, and the writes after it then invalidated the lot again for the next read. Nothing is painted
+            // between here and there, so the classes still never show without the geometry.
+            _centreArticle = article;
             requestAnimationFrame(() => {
                 if (viewMode === 'monad' && selectedMonadId === item.id) {
                     _measureMonadTextGeometry(article);
@@ -2386,25 +3000,28 @@ function setupMonadClasses() {
         } else {
             // Use precomputed monad class state: zero computation, pure write.
             const mc = item._mc[selectedMonadId];
-            // Outside the active tag: the hidden tier, whatever the similarity ranking made of it.
-            const _gatedOut = !!(_ringGate && !_ringGate.has(item.id));
-            cn += _gatedOut ? ' monad-low' : mc.cls;
+            cn += mc.cls;
+            /* On the ring, but outside the active tag: an outline rather than an item. It keeps its place, because
+               it is still one of this item's neighbours; it withholds its picture and its title, because the tag is
+               the question being asked and this is one of the answers that does not match. */
+            if (_ghostTag && !mc.isLow && !(item.tags && item.tags.includes(_ghostTag))) cn += ' monad-ghost';
             article.className = cn;
-            article.style.setProperty('--attraction', _gatedOut ? 0 : mc.att);
-            const isLinked = !_gatedOut && _monadLinkedSet.has(item.id);
+            article.style.setProperty('--attraction', mc.att);
+            const isLinked = _monadLinkedSet.has(item.id);
             // Linked items keep their title on show, at a size between the peripheral label and the centre's.
             if (isLinked) article.style.setProperty('--monad-h2-scale', MONAD_LINKED_LABEL_SCALE);
             else article.style.removeProperty('--monad-h2-scale');
-            item._monadLow = _gatedOut || mc.isLow;
+            item._monadLow = mc.isLow;
 
-            // Use precomputed trig from init
+            /* The raw map bearing, as a starting point. _breatheRingAngles overwrites it for the items actually on
+               the ring, once updateMonadView knows the ellipse they have to be spread around. */
             item._monadCos = _pairCos[selectedMonadId][item.id];
             item._monadSin = _pairSin[selectedMonadId][item.id];
 
             // Ring scale is static, so the CSS rule on body.monad-view article img owns it: one formula, carrying the same
             // --monad-ring-boost this constant mirrors.
             const img = article.querySelector('img');
-            const _ringScale = _gatedOut ? 0 : isLinked
+            const _ringScale = isLinked
                 ? (mc.imgScale * MONAD_RING_IMG_BOOST)
                 // Mirrors the CSS rule, which carries one further factor (--mobile-item-detail-img-bump) that is 1 on every platform this branch runs on.
                 : ((0.015 + mc.att * 0.03) * 1.2 * MONAD_RING_IMG_BOOST);
@@ -2422,7 +3039,12 @@ function setupMonadClasses() {
         }
     }
 
+    if (_centreArticle) _measureMonadTextGeometry(_centreArticle);
+
     _scheduleMonadTierRetarget();
+    /* Membership decided above is what the spreading divides the ring between, and a tag filter can change it
+       without the centre changing, which the cache key alone would not catch. */
+    _invalidateRingAngles();
 }
 
 // Re-derive the centring after late layout settles. The entry computes it in a single pass, so a first-selection
@@ -2459,7 +3081,7 @@ function _monadRefreshImgHalf(item) {
     if (_nw === 1 && _nh === 1) { _nw = 4; _nh = 3; }
 
     const _wv = parseFloat(article.style.getPropertyValue('--w')) || 16;
-    const _ph = article.classList.contains('placeholder-img') ? 0.45 : 1;
+    const _ph = article.classList.contains('placeholder-img') ? 0.315 : 1;
     item._monadImgHalfVmin = (_wv * (_nh / _nw)) * (item._monadRingScale || 0) * _ph / 2;
 }
 
@@ -2529,9 +3151,7 @@ function updateSearchView() {
                 const bScale = 1 - 2 * buffer;
                 const vwFit = __mainVW();
                 const vhFit = window.innerHeight;
-                const padLR = vwFit * 0.05;
-                const hInset = padLR * 2 + __mapTagOcclusionPx();
-                const baseSq = Math.min(vwFit - hInset, vhFit);
+                const baseSq = getBaseSquareSize();   // as in _fitVisibleBounds
                 let minDx = Infinity, maxDx = -Infinity, minDy = Infinity, maxDy = -Infinity;
                 for (let i = 0; i < items.length; i++) {
                     if (!matchSet.has(items[i].id)) continue;
@@ -2603,8 +3223,8 @@ function updateSearchView() {
     const _lblExtS = _mapLabelExtentsPx();
     const _lblDownS = _lblExtS.down;
     const _lblHalfS = _lblExtS.half;
-    // Constant across the loop: below this zoom no item needs a label stack.
-    const _wantLabelStack = zoom > LABEL_STACK_ZOOM;
+    // Constant across the loop: below this zoom no item needs a label stack (later on a phone: _labelStackZoom).
+    const _wantLabelStack = zoom > _labelStackZoom();
     for (const item of items) {
         const article = getOrCreateArticle(item);
         const match = (searchScores[item.id] || 0) > 0;
@@ -2642,6 +3262,7 @@ function updateSearchView() {
 
     }
     _setViewportScale();
+    _scheduleMapLabelDeclutter();
 }
 
 /** Switch UI into map view while preserving selection and search state, putting the camera back where the map was left: the snapshot taken on monad entry, or the plain overview when there is nothing to restore.
@@ -2702,6 +3323,7 @@ function switchToMapView(updateHash = true, keepSearchOpen = false, keepCamera =
     // overflow change), leaving the page looking unhinged with content shifted up.
     if (isMobile && viewMode === 'monad') {
         _resetAllScrollTops();
+        _holdMapLabelsThroughMove();
     }
 
 
@@ -2710,7 +3332,7 @@ function switchToMapView(updateHash = true, keepSearchOpen = false, keepCamera =
     _cancel('zoom.transition');
     if (_zoomAnimating) {
         document.documentElement.style.transition = '';
-        document.body.classList.remove('zoom-animating');
+        _zoomAnimClassesOff();
         _zoomAnimating = false;
         _zoomAnimatingTarget = null;
     }
@@ -2725,9 +3347,6 @@ function switchToMapView(updateHash = true, keepSearchOpen = false, keepCamera =
     
     const previousMode = viewMode;
     const previousMonadId = selectedMonadId;
-
-    // A stale snapshot (monad-to-monad jumps since it was taken) behaves as if absent, unless handleHashChange un-staled it because history walked back to the exact filter it belongs to.
-    if (_savedMapCamera && _savedMapCamera.stale) _savedMapCamera = null;
 
     // Restore pre-monad state: redirect to search or reinstate tag filter
     let _restoringPreMonadCamera = false;
@@ -2803,7 +3422,7 @@ function switchToMapView(updateHash = true, keepSearchOpen = false, keepCamera =
                     _hidden = true;
                 }
             }
-            if (previousMode === 'search' && article.classList.contains('search-hidden')) {
+            if (previousMode === 'search' && (article.classList.contains('search-hidden') || article.classList.contains('monad-stagger-hide'))) {
                 _hidden = true;
             }
             if (_hidden) _wasHidden.add(it.id);
@@ -2839,7 +3458,7 @@ function switchToMapView(updateHash = true, keepSearchOpen = false, keepCamera =
             // monad-stagger-hide in the SAME write that drops monad-low, so there is never a style state in which it is
             // neither.
             article.className = article.className
-                .replace(/\b(monad-center|monad-show-label|monad-native-size|monad-zero|monad-low|monad-linked|monad-stagger-hide|monad-text-geom-ready|search-hidden|map-offscreen|labels-culled)\b/g, '')
+                .replace(/\b(monad-center|monad-show-label|monad-native-size|monad-zero|monad-low|monad-ghost|monad-linked|monad-stagger-hide|monad-text-geom-ready|search-hidden|map-offscreen|labels-culled)\b/g, '')
                 .replace(/  +/g, ' ').trim()
                 + (_hidden ? ' monad-stagger-hide' : '');
             it._mapOffscreen = false;
@@ -2863,7 +3482,7 @@ function switchToMapView(updateHash = true, keepSearchOpen = false, keepCamera =
                         : 'var(--item-scale)';
                     img.style.setProperty('--scale', target);
                 } else if (_hidden) {
-                    // Held at 0 for the move, so it grows from nothing on reveal rather than from whatever size the intermediate formulas would have given it.
+                    // Held at 0 for the move; the reveal lets it go (_revealScattered).
                     img.style.setProperty('--scale', '0');
                 } else {
                     img.style.removeProperty('--scale');
@@ -2897,16 +3516,16 @@ function switchToMapView(updateHash = true, keepSearchOpen = false, keepCamera =
                     _ci.style.borderWidth = _centerImgSnap.borderWidth;
                 }
                 void _ci.offsetHeight;
-                // Animate transform, opacity and border-color to the map resting state over --uiTrans, matching the article
+                // Animate transform, opacity and border-color to the map resting state over --slowTrans, matching the article
                 // move. Re-asserting --scale: var(--item-scale) makes it animate from the compensated start.
                 _ci.style.transition =
-                    'transform var(--uiTrans) var(--uiEase), ' +
-                    'opacity var(--uiTrans) var(--uiEase), ' +
-                    'border-color var(--uiTrans) var(--uiEase)';
+                    'transform var(--slowTrans) var(--uiEase), ' +
+                    'opacity var(--slowTrans) var(--uiEase), ' +
+                    'border-color var(--slowTrans) var(--uiEase)';
                 _ci.style.setProperty('--scale', 'var(--item-scale)');
                 // Release the inline overrides once the move finishes. The inline transition otherwise outlives the exit and,
                 // being inline, overrides every stylesheet transition on this image: most visibly the hover bump, which then
-                // eased at 0.75s on any former centre.
+                // eased at 0.8s on any former centre.
                 clearTimeout(_ci._mapExitBorderTimer);
                 if (_ci._mapExitBorderRAF) cancelAnimationFrame(_ci._mapExitBorderRAF);
                 const _release = function() {
@@ -2947,7 +3566,7 @@ function switchToMapView(updateHash = true, keepSearchOpen = false, keepCamera =
         // searchInput cached at module level
         searchInput.value = '';
         searchInput.blur();
-        document.body.classList.remove('search-has-query');
+        document.body.classList.remove('search-has-query', 'search-open');
         searchBox.classList.remove('open');
     }
 
@@ -3083,53 +3702,32 @@ function switchToMapView(updateHash = true, keepSearchOpen = false, keepCamera =
         // Timed off the shared transition clock plus a buffer, so it tracks the frame the move actually started.
         const _revealPhase = function() {
             if (viewMode !== 'map') return;
+            // The tag filter's own hidden items stay hidden: they only lose the classes and the size of the exit.
             const _reveal = [];
             for (const it of items) {
-                if (_wasHidden.has(it.id)) _reveal.push(it);
+                if (!_wasHidden.has(it.id)) continue;
+                const _a = getOrCreateArticle(it);
+                if (!_a.classList.contains('tag-filtered-out')) { _reveal.push(it); continue; }
+                _a.classList.remove('monad-stagger-hide');
+                const _img = _articleImg(_a);
+                if (_img) _img.style.removeProperty('--scale');
             }
-            /* Two things were wrong beyond the timing. It ignored the tag filter, so it decoded items the filter had already
-               culled and that this reveal will never show, and a keyword tap is exactly the case where most of them are
-               culled. */
             triggerAnimation();
             // Mark this as the TAIL of the exit, not a fresh view transition. The reveal genuinely needs body.animated
-            // (items fade in and grow from scale 0 on its clock), but it fires after the move has settled and
+            // (it holds back the passes that wait for a transition to end), but it fires after the move has settled and
             // triggerAnimation re-arms the removal timer, so body.animated spanned roughly twice the transition's length and
             // left map hover stuck on the slow clock for most of a second.
             document.body.classList.add('stagger-reveal');
-            // Chunked reveal in all browsers: dropping the hide classes on ~250 items at once forces style, layout and paint
-            // for the whole set in the same frame their transitions start; a raster spike Chromium presents mid-flight and
-            // that costs other engines a dropped frame.
-            const _CHUNK = 90;
-            let _ri = 0;
-            const _revealChunk = function() {
-                if (viewMode !== 'map') return;
-                const _end = Math.min(_ri + _CHUNK, _reveal.length);
-                const _gNow = performance.now();
-                for (; _ri < _end; _ri++) {
-                    // Hold this item's netvis edges back until its fade-in
-                    // completes (see _edgeGraceUntil in the netvis loop).
-                    _reveal[_ri]._edgeGraceUntil = _gNow + UI_TRANS_MS;
-                    const _a = getOrCreateArticle(_reveal[_ri]);
-                    _a.classList.remove('monad-stagger-hide');
-                    // Release the scale-0 hold from the stagger-hide site so the image grows from 0 to its map --scale as it fades in, rather than appearing at the peripheral size.
-                    const _img = _a.querySelector('img');
-                    if (_img) _img.style.removeProperty('--scale');
-                    /* Warm the bitmap: after a spell under content-visibility: hidden Chromium may have evicted it, and unhiding
-                       then paints the img empty for a frame or two while it re-decodes; a blink that reads as flicker when hundreds
-                       reveal at once. */
-                    if (!isMobile && _img && _img.decode && _img.getAttribute('src')
-                        && !_a.classList.contains('tag-filtered-out')) {
-                        try { _img.decode().catch(() => {}); } catch (e) { /* noop */ }
-                    }
-                }
-                if (_ri < _reveal.length) {
-                    requestAnimationFrame(_revealChunk);
-                    return;
-                }
-                // Safety net: monad-stagger-hide is in the suppress list, so newly revealed items have empty src on mobile. _sweepImageHealth also retries loads that failed in the meantime.
-                _sweepImageHealth();
-            };
-            _revealChunk();
+            /* Warm the bitmaps: after a spell under content-visibility: hidden Chromium may have evicted them, and unhiding
+               then paints an img empty for a frame or two while it re-decodes; a blink that reads as flicker when hundreds
+               reveal at once. */
+            if (!isMobile) for (const it of _reveal) {
+                const _img = _articleImg(it._article);
+                if (_img && _img.decode && _img.getAttribute('src')) _img.decode().catch(() => {});
+            }
+            _revealScattered(_reveal, 'monad-stagger-hide');
+            // Safety net: monad-stagger-hide is in the suppress list, so newly revealed items have empty src on mobile. _sweepImageHealth also retries loads that failed in the meantime.
+            _sweepImageHealth();
         };
         const _armReveal = function() {
             _after('monad.staggerReveal', 
@@ -3138,6 +3736,14 @@ function switchToMapView(updateHash = true, keepSearchOpen = false, keepCamera =
         if (document.hidden) _armReveal();
         else _onFrame('monad.staggerRevealFrame', _armReveal);
     }
+
+    /* Coming to rest on the whole map is the other count that is known in advance: the camera above has already been
+       given its destination (zoom and panX/panY are assigned outright and the CSS interpolates), so by here the view
+       state says the whole collection, and the counts for that are the ones the cloud keeps cached. Nothing about
+       that answer changes while the zoom-out plays, and waiting for it meant closing an item or dropping a tag left
+       the sidebar on the subset for the length of the move. Returning to a camera that is still fitted to something
+       does need measuring, and updateIfKnown declines it. */
+    tagVis.updateIfKnown();
 
     // After the move, and only once. The exit has several places that would each like to refresh the cloud (this,
     // the stagger reveal, the hash handler) and every refresh reads a rect per item, so on Safari they showed up as
@@ -3163,7 +3769,7 @@ let _selHoldArticle = null;
 /** Hold hover off for the length of an item morph: see body.item-morphing. Re-armed rather than stacked, so a second selection mid-move extends the lock instead of ending it early. */
 function _lockHoverForMorph() {
     document.body.classList.add('item-morphing');
-    _after('morph.hoverLock', () => document.body.classList.remove('item-morphing'), UI_TRANS_MS + 40);
+    _after('morph.hoverLock', () => document.body.classList.remove('item-morphing'), SLOW_MS + 40);
 }
 
 /** Drop the selection title pin now. The map exit re-arms it on a timer instead: see _holdLabelThroughExit. */
@@ -3201,7 +3807,7 @@ function _lingerLabelOnLeaving(article, ms) {
     _after('monad.lingerLabel', () => {
         if (_selLingerArticle) _selLingerArticle.classList.remove('label-linger');
         _selLingerArticle = null;
-    }, UI_TRANS_MS + (ms || 0));
+    }, SLOW_MS + (ms || 0));
 }
 
 /** Leaving the monad: pin the departing centre's title for the move and a beat beyond, so the eye can follow the
@@ -3223,7 +3829,7 @@ function _holdLabelThroughExit(id) {
             _selHoldArticle.classList.remove('select-label-hold', 'select-hover-hold', 'exit-hover-hold');
         }
         _selHoldArticle = null;
-    }, UI_TRANS_MS + MAP_RETURN_LABEL_HOLD_MS);
+    }, SLOW_MS + MAP_RETURN_LABEL_HOLD_MS);
 }
 
 /* ══ MONAD VIEW (CONTINUED) ════════════════════════════════════════════════ */
@@ -3273,11 +3879,16 @@ function switchToMonadView(itemId, updateHash = true, animate = true, _isShuffle
     if (_selArt.matches(':hover')) {
         _selArt.classList.add('select-hover-hold');
     }
+    /* Only the image and the title travel. The lines under them are placed by one formula on the map and the ring
+       and by another at the centre, and which applies changes inside the single recalc that swaps .monad-center —
+       so there is no pair of values for a transition to run between and they arrive in one frame. Rather than
+       carry them through a move they cannot make smoothly, they are left to the centre's own reveal: by the time
+       the --zoom ramp brings them back the move is over and they come in where they belong. */
     _cancel('monad.selectLabelHold');
     _after('monad.selectLabelHold', function() {
         if (_selHoldArticle) _selHoldArticle.classList.remove('select-label-hold', 'select-hover-hold', 'exit-hover-hold');
         _selHoldArticle = null;
-    }, UI_TRANS_MS + 350);
+    }, SLOW_MS + 350);
 
     // Entering a monad cancels any tag filter, but DOM class cleanup is deferred to setupMonadClasses() so filtered-out items don't reappear for a frame. Save the full pre-monad state for the return trip.
     if (_isShuffle) {
@@ -3297,9 +3908,11 @@ function switchToMonadView(itemId, updateHash = true, animate = true, _isShuffle
             subsetFitZoom: _subsetFitZoom
         };
     } else if (_savedMapCamera) {
-        // Monad-to-monad jump: the original map context is more than one step behind, so a plain exit should return to
-        // the default map rather than a stale filter.
-        _savedMapCamera.stale = true;
+        /* Monad to monad: the snapshot was framed on the item this one was reached FROM, and from the second hop
+           it is further behind still. Keeping it sends the close to a corner where the item being folded away is
+           not even on screen, so it is dropped and the exit falls back to the overview — the camera is worth
+           putting back only for the item it was taken for. */
+        _savedMapCamera = null;
     }
     _clearDeferredTagHideState();
     /* The tag is KEPT. This is the line that made an item opened from a filtered map forget what it was opened
@@ -3411,7 +4024,7 @@ function switchToMonadView(itemId, updateHash = true, animate = true, _isShuffle
                 const a = items[i] && items[i]._article;
                 if (a) a.classList.remove('monad-leaving');
             }
-        }, UI_TRANS_MS + TRANS_TAIL_MS);
+        }, SLOW_MS + TRANS_TAIL_MS);
     }
 
     _setViewMode('monad');
@@ -3421,9 +4034,10 @@ function switchToMonadView(itemId, updateHash = true, animate = true, _isShuffle
        to those results, and dropping the query here is what made the address, the close and a reload all forget
        them. searchScores go with it, since the ranking is what the subset means. */
     
-    // Clear and hide search input (searchInput/searchBox cached at module level)
+    // Clear and hide search input (searchInput/searchBox cached at module level). search-open goes with the box: left
+    // on, it outlived the monad and kept the × (and the faint box behind it) on screen after a reset in the next view.
     searchInput.value = '';
-    document.body.classList.remove('search-has-query');
+    document.body.classList.remove('search-has-query', 'search-open');
     searchBox.classList.remove('open');
     
     // A new selection is never opened mid-read: clear the expanded state before any position is computed, so the ring is laid out at its resting radius. No redraw: the switch runs its own update() at the end.
@@ -3446,6 +4060,7 @@ function switchToMonadView(itemId, updateHash = true, animate = true, _isShuffle
     // so a new monad would inherit the previous scroll position; showing it mid-page and breaking pull-to-zoom-out,
     // which only arms near scrollY 0.
     if (isMobile) {
+        _stopPageMomentum();
         _resetAllScrollTops();
     }
     
@@ -3541,7 +4156,10 @@ function switchToMonadView(itemId, updateHash = true, animate = true, _isShuffle
     let newImgSnap = null, oldImgSnap = null;
     let oldBorderWidthSnap = null, oldBorderColorSnap = null;
     if (animate) {
-        if (newCenterImg && newCenterImg.complete && newCenterImg.naturalWidth > 0 && newCenterImg.naturalHeight > 0) {
+        // Read only where it is used (the FLIP below skips entries from the map and the list): the read forces the
+        // whole document's restyle under the monad-view class just added, which an entry from the map paid for nothing.
+        if (previousMode !== 'map' && previousMode !== 'list'
+            && newCenterImg && newCenterImg.complete && newCenterImg.naturalWidth > 0 && newCenterImg.naturalHeight > 0) {
             newImgSnap = getComputedStyle(newCenterImg).transform;
         }
         if (previousMode === 'monad' && previousMonadId) {
@@ -3556,39 +4174,47 @@ function switchToMonadView(itemId, updateHash = true, animate = true, _isShuffle
         }
     }
 
+    /* body.notransition has to be gone BEFORE the class swap, not merely before update(): setupMonadClasses writes
+       the centre's translate and flushes layout on the way (the title is measured), so the move is committed in
+       there, and with notransition still on it commits as a jump. The class is on for 200ms after any settle
+       update, including the one the text-reveal ease runs at the end of every selection (zoom.transition above),
+       which is how a shuffle pressed just as the last one finished landed its item at the centre with no move at
+       all. On mobile it is touchstart that leaves it on. Its specificity beats body.animated either way. */
+    document.body.classList.remove('notransition');
+    _cancel('render.notransitionClass');
+    isInteracting = false;
+
     // Last: apply all class changes + final positions (target state).
     if (animate) triggerAnimation();
     setupMonadClasses();
 
 
     // Image tiering: keep thumbnails light; the monad center is upgraded lazily when it actually grows (see update()).
+    // An animated desktop selection holds both swaps until its move has landed (_monadSwapTiersWhenSettled).
     try {
-        if (previousMonadId && previousMonadId !== itemId) {
-            const oldA = _articleById(previousMonadId);
-            const oldImg = oldA ? oldA.querySelector('img') : null;
-            if (oldImg) setImgTier(oldImg, 's');
+        const fromId = (previousMonadId && previousMonadId !== itemId) ? previousMonadId : null;
+        if (animate && !isMobile) {
+            _monadSwapTiersWhenSettled(fromId, itemId);
+        } else {
+            _monadReleaseTierHold();
+            if (fromId) {
+                const oldA = _articleById(fromId);
+                const oldImg = oldA ? oldA.querySelector('img') : null;
+                if (oldImg) setImgTier(oldImg, 's');
+            }
+            const centerA = _articleById(itemId);
+            const centerImg = centerA ? centerA.querySelector('img') : null;
+            if (centerImg) setImgTier(centerImg, 'l');
         }
-        const centerA = _articleById(itemId);
-        const centerImg = centerA ? centerA.querySelector('img') : null;
-        if (centerImg) setImgTier(centerImg, 'l');
     } catch (err) { /* noop */ }
 
     // Keep memory low (esp. iOS Safari)
     purgeHighResImages();
 
-    // Clear notransition BEFORE update: on mobile, touchstart adds notransition
-    // which has higher specificity than animated, killing CSS transitions
-    document.body.classList.remove('notransition');
-    _cancel('render.notransitionClass');
-    isInteracting = false;
-
-    // Force text geometry measurement with a layout flush so the first updateMonadView()
-    // computes the correct centered position: prevents a jump after the transition.
-    {
-        const _geomArticle = getOrCreateArticle(item);
-        _reflow(_geomArticle);
-        _measureMonadTextGeometry(_geomArticle);
-    }
+    /* There was a measurement here as well, flushing layout first, "so the first updateMonadView() computes the
+       correct centered position". The one below does that, later and against the finished classes, with nothing
+       in between that reads the geometry, and every measurement forces two or three full layouts in the click's
+       frame: this one was 20ms of the delay before anything moved. */
 
     // Monad-to-monad swap origin: the incoming centre glides from its CURRENT monad position (the FLIP start
     // committed above); ring position at zoom 0, linked-rail position at zoom 1.
@@ -3602,7 +4228,7 @@ function switchToMonadView(itemId, updateHash = true, animate = true, _isShuffle
         _zoomAnimatingTarget = null;
     }
 
-    // Hover is off for the length of the move. The item under the pointer is the one changing role (a ring item becoming the centre, most often) and letting it swap one set of hover rules for another halfway through puts a 0.15s reaction inside a 0.75s move.
+    // Hover is off for the length of the move. The item under the pointer is the one changing role (a ring item becoming the centre, most often) and letting it swap one set of hover rules for another halfway through puts a 0.15s reaction inside a 0.8s move.
     if (animate) _lockHoverForMorph();
 
     // Ease --zoom from the value the map was left at to 1 over the position morph, so the description reveal fades
@@ -3639,6 +4265,22 @@ function switchToMonadView(itemId, updateHash = true, animate = true, _isShuffle
         setTimeout(() => document.body.classList.remove('monad-direct-enter'), MONAD_TEXT_REVEAL_DELAY_MS + MONAD_TEXT_REVEAL_MS + 100);
     }
 
+    /* One state, one address: the item with whatever filter it was opened inside. Written BEFORE the update() below,
+       which runs _syncMonadHash: finding the map's address with no item in it, that wrote the item into the map's
+       own history entry with replaceState, and the push that used to follow found the address already right and
+       added nothing. So every item opened from the map took the map's entry, and Back from it skipped the map: to
+       the list or grid it was reached from, or out of the atlas altogether. */
+    if (updateHash) {
+        const _newHash = _viewAddress('map', { i: itemId });
+        if (window.location.hash !== _newHash) {
+            /* A shuffle walk is one continuous act, not a hundred separate decisions: each step replaces its
+               address rather than adding to the stack, so the whole run costs one entry and Back leads out of it
+               instead of back through every item it passed. */
+            if (typeof _walkRunning === 'function' && _walkRunning()) history.replaceState(null, '', _newHash);
+            else _pushAddress(_newHash);
+        }
+    }
+
     update();
 
     if (_armZoomEase) {
@@ -3659,7 +4301,7 @@ function switchToMonadView(itemId, updateHash = true, animate = true, _isShuffle
     }
 
     // Keep netvis redrawing while items animate: in monad-desktop the canvas stays visible, but without a keep-window no frames are scheduled during the CSS transition and stale edges linger until the next interaction.
-    if (!isMobile) _netRequestDraw(UI_TRANS_MS + 120);
+    if (!isMobile) _netRequestDraw(SLOW_MS + 120);
 
     // Invert and play: set snapshots with transition:none, flush, release. Skipped for list-to-monad, where the article img was invisible so the FLIP snapshot is a tiny scale that doesn't match the list thumb the user saw.
     if (animate && previousMode !== 'map' && previousMode !== 'list' && newImgSnap) {
@@ -3688,7 +4330,7 @@ function switchToMonadView(itemId, updateHash = true, animate = true, _isShuffle
             oldCenterImg._borderReleaseTimer = setTimeout(() => {
                 oldCenterImg.style.removeProperty('border-width');
                 oldCenterImg.style.removeProperty('border-color');
-            }, UI_TRANS_MS + 30);
+            }, SLOW_MS + 30);
         }
     }
 
@@ -3705,7 +4347,7 @@ function switchToMonadView(itemId, updateHash = true, animate = true, _isShuffle
             _leaveImg.style.setProperty('transform', oldImgSnap, 'important');
             _leaveImg.style.setProperty('opacity', '1', 'important');
             void _leaveImg.offsetHeight;
-            _leaveImg.style.setProperty('transition', 'transform var(--uiTrans) var(--uiEase)', 'important');
+            _leaveImg.style.setProperty('transition', 'transform var(--slowTrans) var(--uiEase)', 'important');
             _leaveImg.style.setProperty('transform', oldImgSnap + ' scale(0.4)', 'important');
             _monadLeaveImg = _leaveImg;
             clearTimeout(_leaveImg._monadLeaveTimer);
@@ -3715,24 +4357,14 @@ function switchToMonadView(itemId, updateHash = true, animate = true, _isShuffle
                 _leaveImg.style.removeProperty('transform');
                 _leaveImg.style.removeProperty('opacity');
                 if (_monadLeaveImg === _leaveImg) _monadLeaveImg = null;
-            }, UI_TRANS_MS + 50);
+            }, SLOW_MS + 50);
         }
     }
 
     // Update page title
     _updateDocTitle();
     
-    // One state, one address: the item with whatever filter it was opened inside.
-    if (updateHash) {
-        const _newHash = _viewAddress('map', { i: itemId });
-        if (window.location.hash !== _newHash) {
-            /* A shuffle walk is one continuous act, not a hundred separate decisions: each step replaces its
-               address rather than adding to the stack, so the whole run costs one entry and Back leads out of it
-               instead of back through every item it passed. */
-            if (typeof _walkRunning === 'function' && _walkRunning()) history.replaceState(null, '', _newHash);
-            else history.pushState(null, '', _newHash);
-        }
-    }
+    // The address was written before the update() above: see there.
     
     // On mobile, scroll to top for the scrollable monad view
     if (isMobile) {
@@ -3751,7 +4383,20 @@ function switchToMonadView(itemId, updateHash = true, animate = true, _isShuffle
         if (viewMode === 'monad') _syncMonadTextMask();
     }, MONAD_TEXT_REVEAL_DELAY_MS + MONAD_TEXT_REVEAL_MS + 80);
 
-    // Defer the tag cloud until after the transition so its forced-layout reads don't trigger style recalculation while Safari's compositor is still digesting the class changes (map-to-monad choppiness).
+    /* The cue moves now; the measuring waits. Writing .focus and .dim for the newly open item is class work on
+       chips that are already laid out, so it costs nothing the transition can feel, and it starts the chips'
+       --slowTrans ease at the same moment everything else on screen starts moving. Without it a move from one item
+       to the next left the cloud describing the item just left for the whole of the deferral below, which read as
+       the sidebar lagging the ring. */
+    tagVis.setSelectionOnly();
+
+    /* And the sizes with it. The cloud's monad branch now derives what is on screen from the tier classes rather
+       than from a rect per item (see _getVisibleIdsForTagCloud), so the recompute no longer forces a layout and
+       can run on the next frame, the way the grid and the list have always run theirs. The deferred call below
+       stays as the settle pass. */
+    _scheduleTagCloudUpdate(true);
+
+    // And again once the transition is over: the cheap pass above runs against the tiers the moment they are written, this one is the safety net for anything that settles later (a late image, an interrupted move).
     if (animate) {
         if (isMobile) _earlyMobileItemDetailScrollSpace();
         setTimeout(() => {
@@ -3760,7 +4405,7 @@ function switchToMonadView(itemId, updateHash = true, animate = true, _isShuffle
                 // Re-measure mobile scroll space after the transition settles: the immediate call in update() fires before layout is final and clips the tags on items with long descriptions.
                 if (isMobile) requestAnimationFrame(() => updateMobileItemDetailScrollSpace());
             }
-        }, UI_TRANS_MS + 50);
+        }, SLOW_MS + 50);
     } else {
         _scheduleTagCloudUpdate(true);
         if (isMobile) requestAnimationFrame(() => updateMobileItemDetailScrollSpace());
@@ -3769,8 +4414,49 @@ function switchToMonadView(itemId, updateHash = true, animate = true, _isShuffle
     // List → monad: the bridge animation in the mode-button handler cross-fades while a clone flies.
 }
 
-/** Switch to search view. */
-function switchToSearchView(query, updateHash = true, restoreCamera = null) {
+/** The ids of the items the map is not showing: hidden by a filter, a search or an open item, or still so early in
+ *  their reveal that they can hardly be seen. Null over the list and the grid, which cover the map. */
+function _hiddenOnMap() {
+    if (_isPanelView()) return null;
+    const ids = new Set();
+    for (const it of items) {
+        const a = it._article;
+        if (a && (_isSuppressedHidden(a) || (a._tagRevealTransTimer && +getComputedStyle(a).opacity < 0.5))) ids.add(it.id);
+    }
+    return ids;
+}
+
+/* How long the items a search brings in wait for the ones already there to move: as long as a tag's do. */
+const SEARCH_REVEAL_WAIT_MS = 500;
+
+/** Let the items a search has brought in appear scattered once the rest have moved, as after a tag change. Called
+ *  right after the search view has been laid out; `hidden` is _hiddenOnMap from before the change. They wait under
+ *  monad-stagger-hide, which everything that lays the map out or leaves it already knows. */
+function _scatterIntoSearch(hidden) {
+    if (!hidden || viewMode !== 'search' || !_revealsScatter()) return;
+    const coming = [];
+    for (const it of items) {
+        const a = it._article;
+        if (!a) continue;
+        const comes = (searchScores[it.id] || 0) > 0 && hidden.has(it.id);
+        a.classList.toggle('monad-stagger-hide', comes);
+        if (comes) { _endTagReveal(a); coming.push(it); }
+    }
+    _cancel('search.reveal');
+    if (!coming.length) return;
+    _after('search.reveal', () => {
+        if (viewMode !== 'search') return;
+        triggerAnimation();
+        document.body.classList.add('stagger-reveal');   // the tail of the change: hover keeps its own clock
+        _revealScattered(coming, 'monad-stagger-hide');
+        _scheduleMapLabelDeclutter();
+    }, SEARCH_REVEAL_WAIT_MS);
+}
+
+/** Switch to search view. `hidden`: what the map was not showing before the change, when the caller has already begun
+ *  it (see _hiddenOnMap). */
+function switchToSearchView(query, updateHash = true, restoreCamera = null, hidden = _hiddenOnMap()) {
+    if (!_revealsScatter()) hidden = null;
     if (viewMode === 'grid') _exitGridView();
     const previousMode = viewMode;
     const vh = window.innerHeight;
@@ -3835,8 +4521,10 @@ function switchToSearchView(query, updateHash = true, restoreCamera = null) {
     for (const it of items) {
         const article = getOrCreateArticle(it);
         article.className = article.className
-            .replace(/\b(monad-center|monad-show-label|monad-native-size|monad-zero|monad-low|monad-linked|monad-stagger-hide|monad-text-geom-ready|tag-filtered-out|map-offscreen|labels-culled)\b/g, '')
-            .replace(/  +/g, ' ').trim();
+            .replace(/\b(monad-center|monad-show-label|monad-native-size|monad-zero|monad-low|monad-ghost|monad-linked|monad-stagger-hide|monad-text-geom-ready|tag-filtered-out|map-offscreen|labels-culled)\b/g, '')
+            .replace(/  +/g, ' ').trim()
+            // In the same write, as on the way back to the map: what was hidden is never shown in between.
+            + (hidden && hidden.has(it.id) ? ' monad-stagger-hide' : '');
         it._mapOffscreen = false;
         it._labelsCulled = false;
         article.style.removeProperty('--attraction');
@@ -3860,10 +4548,12 @@ function switchToSearchView(query, updateHash = true, restoreCamera = null) {
         purgeHighResImages();
     } else {
         // Already in search (query changed): just update positions
+        _settleReveals((it) => !(searchScores[it.id] > 0), MID_MS + 100);
         triggerAnimation();
         update();
         purgeHighResImages();
     }
+    _scatterIntoSearch(hidden);
 
     // Update page title and hash
     if (query.length >= 2) {
@@ -3934,7 +4624,8 @@ function getMinZoom() {
 
 
 // The wheel/pinch/keyboard steps are expressed as zoom-per-input and were calibrated at range 18, so a wider range would make the same gesture cover proportionally more growth.
-const _MAP_ZOOM_INPUT_ADJ = 18 / _MAP_ZOOM_RANGE;
+let _MAP_ZOOM_INPUT_ADJ;
+_onModeChange(() => { _MAP_ZOOM_INPUT_ADJ = 18 / _MAP_ZOOM_RANGE; });
 
 /* Zoom-input gain. Every path multiplies its base step by (1 + k * zoom); the k values live in one table below so the paths can be compared. */
 const _ZOOM_GAIN_K = {
@@ -3942,8 +4633,9 @@ const _ZOOM_GAIN_K = {
     keyboard: 6,
     // Pinch ran at k = 0 (a 22.8x falloff). k = _MAP_ZOOM_RANGE removes the falloff entirely but reads as too fast,
     // so this sits below it: ~1.5x residual, still short of the wheel's 2.1x.
-    pinch:    _MAP_ZOOM_RANGE * 0.64,
+    pinch:    0,   // follows the mode's zoom range, just below
 };
+_onModeChange(() => { _ZOOM_GAIN_K.pinch = _MAP_ZOOM_RANGE * 0.64; });
 function _zoomStepGain(path) {
     return 1 + _ZOOM_GAIN_K[path] * _clamp01(zoom);
 }
@@ -3964,7 +4656,64 @@ function _mobileMapDropFiles() {
 
 // The UMAP square size at current zoom
 function getSquareSize() {
-    return getBaseSquareSize() * (1 + zoom * _MAP_ZOOM_RANGE);
+    return getBaseSquareSize() * _zoomGrowth(zoom);
+}
+
+/* How far the layout square has grown at zoom z. On the unfiltered map that is 1 + z * _MAP_ZOOM_RANGE. A filtered
+   map starts at its fitted zoom rather than at 0, and its layout is contracted to land there, so what is left of the
+   range above the fit is short: about 2x for a tag of five to ten items, against 25x on the whole map, and at full
+   zoom, with every line of the label stack showing, more than half of such a subset's labels lay on a neighbour's.
+   So above the fit the square grows by a further factor that reaches _subsetStretch at zoom 1 (see
+   _subsetMaxZoomStretch, which sizes it to the subset). At the fit itself it is 1, so the fits and the contraction,
+   which are written against the plain formula, are untouched. */
+let _subsetStretch = 1;
+function _zoomGrowth(z) {
+    const g = 1 + z * _MAP_ZOOM_RANGE;
+    if (_subsetStretch <= 1) return g;
+    const zF = getMinZoom();
+    if (zF <= 0 || zF >= 0.99) return g;
+    return g * (1 + (_subsetStretch - 1) * _clamp01((z - zF) / (1 - zF)));
+}
+
+/** The extra growth a filtered subset needs at full zoom for its labels to stand clear of each other: the smallest
+ *  factor, in steps of 0.1 and at most _SUBSET_STRETCH_MAX, at which no more than _SUBSET_STRETCH_OVERLAP of the items
+ *  have their box (thumbnail above the anchor, label stack below, as wide as the longer of title and subtitle up to
+ *  the title's measure) on another's. The whole map, by the same count, has none; the few left here are hover's.
+ *  `visible` holds item indices, positions are the display ones (_dx/_dy). */
+const _SUBSET_STRETCH_MAX = 2.2;
+const _SUBSET_STRETCH_OVERLAP = 0.15;
+function _subsetMaxZoomStretch(visible, isVisible) {
+    const n = visible.length;
+    if (n < 2 || n > 150) return 1;
+    const o = _fitVisualOverhangs(1, isVisible);
+    const chPx = o.titleHalfW * 2 / MAP_TITLE_MAX_CH;
+    if (!(chPx > 0)) return 1;
+    const sq1 = getBaseSquareSize() * (1 + _MAP_ZOOM_RANGE) * (1 - 2 * 0.04);
+    const xs = new Float32Array(n), ys = new Float32Array(n), hw = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+        const it = items[visible[i]];
+        const ch = Math.max(12, Math.min(MAP_TITLE_MAX_CH,
+            Math.max((it.title || '').length, (it.subtitle || '').length * 0.75)));
+        xs[i] = it._dx * sq1;
+        ys[i] = it._dy * sq1;
+        hw[i] = ch * chPx / 2;
+    }
+    const h = o.imgH + o.labelH;
+    const hit = new Uint8Array(n);
+    for (let st = 1; st < _SUBSET_STRETCH_MAX - 0.05; st += 0.1) {
+        hit.fill(0);
+        for (let i = 0; i < n; i++) {
+            for (let j = i + 1; j < n; j++) {
+                if (Math.abs(xs[i] - xs[j]) * st < hw[i] + hw[j] && Math.abs(ys[i] - ys[j]) * st < h) {
+                    hit[i] = 1; hit[j] = 1;
+                }
+            }
+        }
+        let c = 0;
+        for (let i = 0; i < n; i++) c += hit[i];
+        if (c <= n * _SUBSET_STRETCH_OVERLAP) return st;
+    }
+    return _SUBSET_STRETCH_MAX;
 }
 
 // Base (zoom 0) layout square: same calculation as getSquareSize without the zoom factor, for zoom-around math that needs a base size accounting for the tag-sidebar occlusion.
@@ -4075,7 +4824,7 @@ function resetView(animate) {
     update();
     _scheduleTagCloudUpdate(true);
     if (animate) {
-        // The immediate update above samples mid-animation geometry; refresh once the zoom-out has settled: a fixed 560ms timer fired before the 750ms transition finished, leaving edge items outside the viewport and the cloud stale.
+        // The immediate update above samples mid-animation geometry; refresh once the zoom-out has settled: a fixed 560ms timer fired before the 800ms transition finished, leaving edge items outside the viewport and the cloud stale.
         tagVis.updateAfterTransition();
     }
 }
@@ -4112,7 +4861,7 @@ function _cancelZoomAnimation() {
     // Commit the pinned value in its own style pass, before the transition declaration goes away, otherwise removal and new value land together and the engine may render the old target once.
     void de.offsetHeight;
     de.style.transition = '';
-    document.body.classList.remove('zoom-animating');
+    _zoomAnimClassesOff();
     _zoomAnimating = false;
     _zoomAnimatingTarget = null;
     _cancel('zoom.transition');
@@ -4144,8 +4893,8 @@ function _applyZoomDelta(delta, centerX, centerY) {
         // Use the inset-aware base size so zoom-around math matches the
         // size that getSquareSize() / clampPan() / rendering all use.
         const size = getBaseSquareSize();
-        const oldSq = size * (1 + oldZoom * _MAP_ZOOM_RANGE);
-        const newSq = size * (1 + zoom * _MAP_ZOOM_RANGE);
+        const oldSq = size * _zoomGrowth(oldZoom);
+        const newSq = size * _zoomGrowth(zoom);
         const cx = __mainCenterX();
 
         // Content point under cursor in the old square
@@ -4178,7 +4927,8 @@ let _zoomAnimating = false;
 let _zoomAnimatingTarget = null;
 let _lastCSSZoom = -1;
 // Coarser steps on Safari: each --zoom write invalidates every CSS calc() depending on it, and Safari's calc evaluator is meaningfully slower than Blink's. A larger step cuts invalidations without visible loss, since the JS pan side still runs per frame.
-const _ZOOM_CSS_STEP = isMobile ? 0.02 : (isAppleWebKit ? 0.015 : 0.01);
+let _ZOOM_CSS_STEP;
+_onModeChange(() => { _ZOOM_CSS_STEP = isMobile ? 0.02 : (isAppleWebKit ? 0.015 : 0.01); });
 
 let _savedMapCamera = null; // {zoom, panX, panY, activeTag, searchQuery, viewMode} saved when entering monad
 // Set when the user clicks a tag inside the monad detail, meaning "see all items with this keyword", so the monad-to-map transition fits the whole subset instead of restoring the pre-monad camera. Consumed and cleared by switchToMapView.
@@ -4242,6 +4992,13 @@ function _startZoomSync() {
     _onFrame('zoom.syncFrame', step);
 }
 
+/** The end of an animated zoom, however it ends: its body classes off, and the border scale a phone's WebKit
+ *  zoom-out held (see animateZoomTo) let go. */
+function _zoomAnimClassesOff() {
+    if (document.body.classList.contains('zoom-img-own')) document.documentElement.style.removeProperty('--item-scale-border');
+    document.body.classList.remove('zoom-animating', 'zoom-img-own');
+}
+
 /** Animate zoom to. */
 function animateZoomTo(target, anchorX, anchorY, easeOverride) {
     // Clamp target to current min zoom
@@ -4251,7 +5008,7 @@ function animateZoomTo(target, anchorX, anchorY, easeOverride) {
     _cancel('zoom.animation', 'monad.scrollAnim', 'monad.scroll', 'zoom.transition');
     _stopZoomSync();
 
-    const duration = UI_TRANS_MS;
+    const duration = SLOW_MS;
     const ease = easeOverride || UI_EASE;
 
     // Interrupting a running CSS zoom: snapshot the current VISUAL zoom (the mid-transition computed value) so the pan anchor math and the new transition both start from the right place.
@@ -4287,8 +5044,8 @@ function animateZoomTo(target, anchorX, anchorY, easeOverride) {
         const vw = __mainVW();
         const vh = window.innerHeight;
         const size = getBaseSquareSize();
-        const oldSq = size * (1 + visualZoom * _MAP_ZOOM_RANGE);
-        const newSq = size * (1 + target * _MAP_ZOOM_RANGE);
+        const oldSq = size * _zoomGrowth(visualZoom);
+        const newSq = size * _zoomGrowth(target);
         const cx = __mainCenterX();
         const _ax = Math.max(0, Math.min(vw, anchorX));
         const contentX = _ax - cx + oldSq / 2 - panX;
@@ -4299,14 +5056,15 @@ function animateZoomTo(target, anchorX, anchorY, easeOverride) {
     }
 
     _suppressHoverForTransition();
+    _markOwnImages();   // touch screens: the pictures in view ease their size, the rest take it at once
 
     // 1. Remove notransition so CSS transitions can work
     document.body.classList.remove('notransition');
     isInteracting = false;
     _cancel('render.notransitionClass');
 
-    // Mobile skips the CSS transition entirely: animating --zoom cascades through --item-scale into every article's resolved style each frame, which iOS Safari's compositor can't sustain.
-    if (isMobile) {
+    // The phone page with its motion switched off (_still) skips the CSS transition entirely: animating --zoom cascades through --item-scale into every article's resolved style each frame, which was suspected of being more than iOS Safari's compositor can sustain.
+    if (_still()) {
         document.documentElement.style.transition = '';
     } else {
         // Safari composites the position transform on the GPU but interpolates --item-scale on the main thread, and
@@ -4316,6 +5074,22 @@ function animateZoomTo(target, anchorX, anchorY, easeOverride) {
         document.documentElement.style.transition = _wkZoomOut
             ? `--zoom ${duration}ms ${ease}, --subset-label-boost ${duration}ms ${ease}`
             : `--zoom ${duration}ms ${ease}, --item-scale ${duration}ms ${ease}, --subset-label-boost ${duration}ms ${ease}`;
+        /* On a phone the snap that leaves showed as every picture in view dropping to its small size at once while
+           the positions eased. There each image takes its own transform transition instead (body.zoom-img-own): the
+           variable still steps, but the step reaches each image as a change of its computed transform, which runs
+           with fixed ends on the compositor, the same footing as the articles' moves, rather than as a variable the
+           main thread has to keep re-resolving. */
+        const _imgOwn = _wkZoomOut && isMobile;
+        // A zoom that interrupts one of these lets its held border go before deciding afresh.
+        if (document.body.classList.contains('zoom-img-own')) document.documentElement.style.removeProperty('--item-scale-border');
+        document.body.classList.toggle('zoom-img-own', _imgOwn);
+        /* The border is counter-scaled against --item-scale (style.css, "Image borders"), so the step would draw it
+           at its final, many-times-thicker width on pictures still near their old size. Held at the old scale for the
+           move it thins with its picture instead, and comes back to its resting width as the zoom ends. */
+        if (_imgOwn && _lastItemScaleStr) {
+            _cancel('render.borderLag');
+            document.documentElement.style.setProperty('--item-scale-border', _lastItemScaleStr);
+        }
     }
     document.body.classList.add('zoom-animating');
     _zoomAnimating = true;
@@ -4355,7 +5129,7 @@ function animateZoomTo(target, anchorX, anchorY, easeOverride) {
     if (viewMode === 'monad') _startZoomSync();
 
 
-    const labelsHidden = (viewMode === 'map' || viewMode === 'search') && zoom <= LABEL_REVEAL_ZOOM;
+    const labelsHidden = (viewMode === 'map' || viewMode === 'search') && !_mapLabelsRevealed();
     if (labelsHidden !== _prevLabelsHidden) {
         document.body.classList.toggle('labels-hidden', labelsHidden);
         _prevLabelsHidden = labelsHidden;
@@ -4364,7 +5138,7 @@ function animateZoomTo(target, anchorX, anchorY, easeOverride) {
     // 6. Clean up after transition completes
     _after('zoom.transition', () => {
         document.documentElement.style.transition = '';
-        document.body.classList.remove('zoom-animating');
+        _zoomAnimClassesOff();
         _zoomAnimating = false;
         _zoomAnimatingTarget = null;
         _stopZoomSync();
@@ -4433,6 +5207,7 @@ let wasPinching = false;
 // A selection is left by the close button, the mode switcher or the browser's own back gesture.
 
 
+let _touchOffMap = false;   // the touch under way began on the tag list or a control (see the touchstart below)
 window.addEventListener('touchstart', (e) => {
     _netMarkInteraction(260);
     // Blur search input on touch to dismiss mobile keyboard (unless touching the search box, or the cross, which blurs and closes on its own, and whose tap would otherwise race the blur handler's own delayed close for the same gesture).
@@ -4441,6 +5216,10 @@ window.addEventListener('touchstart', (e) => {
     if (_isPanelView()) return;
     document.body.classList.add('notransition');
     touchMoved = false;
+    /* A finger that comes down on the tag list or on one of the controls is not on the map: scrolling the tags, or
+       sliding off a button while pressing it, used to drag the map along underneath by as much. */
+    _touchOffMap = !!(e.target.closest && e.target.closest('#tag-sidebar, #mode-btn, #search-box, .ui-btn'));
+    if (_touchOffMap) { isDragging = false; return; }
     if (e.touches.length === 1) {
         isDragging = true;
         wasPinching = false;
@@ -4463,8 +5242,22 @@ window.addEventListener('touchmove', (e) => {
     _netMarkInteraction(260);
     if (lightboxOpen) return;
     if (_isPanelView()) return;
+    if (_touchOffMap) { touchMoved = true; return; }
+    // `map-moving` marks a real pan or pinch (not a tap, which also sets notransition on touchstart). The blur nudge in style.css keys on it, because starting an animation on the controls at touchstart makes iOS drop the tap.
+    if ((viewMode === 'map' || viewMode === 'search') && !document.body.classList.contains('map-moving')
+        && (e.touches.length > 1 || Math.hypot(e.touches[0].clientX - dragStartX, e.touches[0].clientY - dragStartY) > 8)) {
+        document.body.classList.add('map-moving');
+    }
+    // A pinch re-blurs at a throttled rate (see style.css); a single-finger pan re-blurs every frame.
+    document.body.classList.toggle('map-pinching', e.touches.length > 1);
+    _cancel('ui.mapMoving');
     touchMoved = true;
     if (e.touches.length === 1 && isDragging && (viewMode === 'map' || viewMode === 'search')) {
+        /* The drag is the map's alone. Left to the browser as well, a finger drawn downward over a map that is at its
+           upper limit (or that mobile Safari takes for a page at its top) starts the pull that reloads the page, and
+           the map stops answering. Not where the finger is on something that scrolls or is read by itself: the about
+           panel, the search box, the tags, the trail. */
+        if (e.cancelable && !(e.target.closest && e.target.closest('#info-overlay, #search-box, #tag-sidebar, #trail-view, #welcome, input, textarea'))) e.preventDefault();
         panX = dragStartPanX + (e.touches[0].clientX - dragStartX);
         panY = dragStartPanY + (e.touches[0].clientY - dragStartY);
         clampPan();
@@ -4491,10 +5284,16 @@ window.addEventListener('touchmove', (e) => {
     }
 }, { passive: false });
 
+function _endMapMoving() {
+    _cancel('ui.mapMoving');
+    _after('ui.mapMoving', function(){ document.body.classList.remove('map-moving', 'map-pinching'); }, 250);
+}
+window.addEventListener('touchcancel', _endMapMoving, { passive: true });
 window.addEventListener('touchend', () => {
     _netMarkInteraction(240);
     lastPinchDist = 0;
     isDragging = false;
+    _endMapMoving();
     _cancel('render.notransitionClass');
     _after('render.notransitionClass', function(){
         isInteracting = false;
@@ -4582,7 +5381,24 @@ document.querySelector('main').addEventListener('click', (e) => {
         
         const itemId = article.id.replace('i_', '');
 
-        const _enterMonad = () => { switchToMonadView(itemId); };
+        const _enterMonad = () => {
+            /* A silhouette on the ring: the active tag does not cover this item, so opening it is a step out of
+               that filter and the filter goes with the step. Cleared BEFORE the switch, so the ring is rebuilt
+               with nothing ghosted and the address written for the new selection carries no tag to return to. */
+            if (article.classList.contains('monad-ghost')) {
+                _clearTagFilterState();
+                /* And take the chip's highlight off in the same frame as the press. The cloud's own refresh is
+                   debounced behind a schedule, so without this the tag stayed marked as the filter for a beat
+                   after the click that dropped it — and the one thing the press has to say is that it dropped it. */
+                if (typeof _setTagCloudActiveOnly === 'function') _setTagCloudActiveOnly();
+                // The strike-through went with it: there is no longer a filter for the press to be promising to drop.
+                document.body.classList.remove('ghost-hovering');
+            }
+            // On a phone with its motion on, the picture travels from its place on the map into the detail
+            // (item.js, _itemBridge), and the switch itself is made at once under the veil.
+            if (isMobile && typeof _itemBridge === 'function' && _itemBridge(itemId, () => switchToMonadView(itemId, true, false), true)) return;
+            switchToMonadView(itemId);
+        };
 
         // Already in monad view and clicking the centre: the image opens the lightbox, which is where an image is seen full, and the title closes the selection: the same second click on the same title that closes a row in the list or a card in the grid.
         if (viewMode === 'monad' && itemId === selectedMonadId) {
@@ -4659,6 +5475,40 @@ function _monadCloseSelection() {
 function _monadLeaveToOrigin() {
     // Any deferred entry still in flight is no longer wanted.
     _monadPendingId = null;
+    /* On a phone with its motion on, the leave is staged as the entry was (item.js, _itemBridge): the view comes back
+       under a veil, at once and without transitions of its own, and the picture travels to its place in it. */
+    const id = selectedMonadId;
+    if (isMobile && viewMode === 'monad' && id && typeof _itemBridge === 'function' && _itemBridge(id, () => {
+        document.body.classList.add('notransition');
+        try { _monadLeaveNow(true); if (!_isPanelView()) update(); }
+        finally {
+            _after('item.bridgeTrans', () => { void document.body.offsetWidth; document.body.classList.remove('notransition', 'animated', 'stagger-reveal'); }, 50);
+        }
+    }, false)) return;
+    _monadLeaveNow(false);
+}
+
+/** The reading position a panel comes back to is the one it was left at, which is where the item the reader closed
+ *  sits only if that is the item they opened there. One reached by shuffle or through another item's links can be
+ *  anywhere in the panel, and then the picture had nowhere on screen to travel back to. When the item's thumbnail
+ *  is not in the window at y, it is brought to the middle instead. Returns the position settled on. */
+function _panelScrollToItem(id, y) {
+    const el = document.scrollingElement;
+    if (!id || !el || !_isPanelView() || typeof _viewPicture !== 'function') return y;
+    const img = _viewPicture(id);
+    if (!img) return y;
+    const r = img.getBoundingClientRect();
+    if (!(r.width > 0.5 && r.height > 0.5)) return y;   // filtered out of the panel, or not laid out
+    const vh = window.innerHeight || 1;
+    if (r.top >= 0 && r.bottom <= vh) return y;          // already in view: the reader's place stands
+    const max = Math.max(0, el.scrollHeight - vh);
+    const want = Math.max(0, Math.min(max, Math.round(y + r.top + r.height / 2 - vh / 2)));
+    el.scrollTop = want;
+    return want;
+}
+
+/** The leave itself. `instant` routes the address as boot routes one, with nothing animated. */
+function _monadLeaveNow(instant) {
     const panel = _detailPanelPrefix();
     const back = _detailReturnHash();
     if (!back) {
@@ -4668,12 +5518,14 @@ function _monadLeaveToOrigin() {
     /* The reading position goes back in the SAME task as the rebuild, before anything paints. _panelRestoreY
        silences those scroll-to-top calls for the duration, so the position is written once and there is nothing to
        correct. */
-    const y = _panelScrollY[panel] || 0;
+    const id = selectedMonadId;
+    let y = _panelScrollY[panel] || 0;
     _panelRestoreY = y;
     try {
         if (window.location.hash !== back) history.pushState(null, '', back);
-        handleHashChange(false);
+        handleHashChange(!!instant);
         if (document.scrollingElement) document.scrollingElement.scrollTop = y;
+        y = _panelScrollToItem(id, y);
     } finally {
         _panelRestoreY = null;
     }
@@ -4694,15 +5546,34 @@ function _mapBackgroundReset() {
         _clearTagFilterKeepView(true);
         return;
     }
-    if (Math.abs(panX) > 0.5 || Math.abs(panY) > 0.5) {
+    /* A tap reaches here with body.notransition still on: touchstart sets it and touchend only queues its removal.
+       It beats body.animated, so the recentring below would land as a jump. */
+    document.body.classList.remove('notransition');
+    _cancel('render.notransitionClass');
+    isInteracting = false;
+    const panned = Math.abs(panX) > 0.5 || Math.abs(panY) > 0.5;
+    const zoomed = zoom > 0.01;
+    if (!panned && !zoomed) return;
+    /* One move, not a recentring followed by a zoom: animateZoomTo keeps whatever pan it finds, so zeroing it first
+       folds both into its single update. Two updates in a row put the phone's culled items (display: none, nothing
+       to travel from) at the recentred spot in between, and the zoom then brought them in from there, shifted by
+       the whole pan from where everything else started. */
+    panX = 0;
+    panY = 0;
+    if (zoomed) {
+        animateZoomTo(0);
+    } else {
         triggerAnimation();
-        panX = 0;
-        panY = 0;
         update();
     }
-    if (zoom > 0.01) {
-        animateZoomTo(0);
-    }
+
+    /* The same pair resetView uses, so the background click and Escape say the same thing at the same time. Both
+       of the moves above put the camera at its destination there and then — animateZoomTo assigns zoom and the pan
+       outright and leaves the CSS to interpolate --zoom — so by here the view state already reads as the whole
+       map, and the counts for that are the ones the cloud keeps cached. This path had no immediate refresh at all,
+       which is why the cloud arrived a transition late where Escape's arrived at once. */
+    tagVis.updateIfKnown();
+    tagVis.updateAfterTransition();
 }
 
 
@@ -4735,11 +5606,30 @@ const _monadTextRO = (typeof ResizeObserver === 'function')
     ? new ResizeObserver((entries) => {
         for (let i = 0; i < entries.length; i++) {
             const t = entries[i].target;
-            if (t.isConnected && t.closest('article.monad-center')) _syncMonadTextMask(t);
+            if (t.isConnected && t.closest('article.monad-center')) _syncMonadTextMaskSoon(t);
         }
     })
     : null;
 let _monadTextObserved = null;
+
+/* Taken OUT of the observer's own callback, deliberately. _syncMonadTextMask reads scrollHeight, clientHeight and
+   getComputedStyle, and a forced layout inside a ResizeObserver callback lets the observed element resolve a fresh
+   size within the same delivery loop. .text sits under an animated max-height for the whole reveal (see its rule),
+   so there is always a new size to find, and the loop runs until the engine gives up: that is the console's
+   "ResizeObserver loop completed with undelivered notifications", and it is why the message only ever appeared in
+   Safari — Chromium resolves the same callback without finding a new size.
+   One pass a frame is enough. The mask is a fade at the edge of a block of text, and it only has to be right by
+   the time the frame is painted. The scroll path below still calls through synchronously: it is not inside an
+   observer callback, and there the cue should answer the gesture in the same frame. */
+let _monadTextMaskEl = null;
+function _syncMonadTextMaskSoon(el) {
+    _monadTextMaskEl = el;
+    _onFrame('monad.textMask', () => {
+        const t = _monadTextMaskEl;
+        _monadTextMaskEl = null;
+        if (t && t.isConnected) _syncMonadTextMask(t);
+    });
+}
 
 function _syncMonadTextMask(el) {
     const t = el || (function () {
@@ -4783,7 +5673,7 @@ document.addEventListener('scroll', (e) => {
    `.idle-hover` is a synonym for :hover on an article throughout the stylesheet (see the :is() pairs there), which
    is what keeps this from having its own idea of what a hovered item looks like. */
 
-const IDLE_QUIET_MS = 5000;    // stillness before the walk starts
+const IDLE_QUIET_MS = 10000;   // stillness before the walk starts
 const IDLE_STEP_MS = 5000;     // how long each item is held
 let _idleArticle = null;
 let _idleWalking = false;
@@ -4848,6 +5738,7 @@ function _idleRelease() {
     if (!_idleArticle) return;
     const id = _netExtractIdFromTarget(_idleArticle);
     _idleArticle.classList.remove('idle-hover');
+    _clearHoveredArticle(_idleArticle);
     _idleArticle = null;
     if (id) {
         _netSetHover(id, false);
@@ -4869,6 +5760,7 @@ function _idleStep() {
     _idleRelease();
     if (next) {
         next.classList.add('idle-hover');
+        _setHoveredArticle(next);
         _idleArticle = next;
         /* The rest of what a real hover does, which the class alone cannot: the map shows an item's average colour
            until something asks for its picture, the netvis lights the edges leaving the item under the pointer, and
@@ -4898,10 +5790,12 @@ function _idleMaybeStart() {
 function _idleNoteActivity() {
     _idleLastAt = performance.now();
     if (_idleWalking) _idleStop();
+    // No walk on a phone. The listeners below stay all the same, for a switch to the desktop page.
+    if (isMobile) return;
     if (!_pending('idle.arm')) _after('idle.arm', _idleMaybeStart, IDLE_QUIET_MS);
 }
 
-if (!isMobile) {
+{
     const _idleOpts = { passive: true, capture: true };
     ['mousemove', 'mousedown', 'wheel', 'keydown', 'pointerdown', 'touchstart', 'scroll']
         .forEach((ev) => window.addEventListener(ev, _idleNoteActivity, _idleOpts));
@@ -4911,4 +5805,86 @@ if (!isMobile) {
     window.addEventListener('focus', _idleNoteActivity);
     document.addEventListener('visibilitychange', _idleNoteActivity);
     _idleNoteActivity();
+}
+
+/* ── Mode switch ─────────────────────────────────────────────────────────────
+   The map's part of starting the views afresh (see _coreResetForModeSwitch). The articles go: every one of them
+   carries classes, inline sizes and an image tier written for the old mode, the monad's leftovers included, and the
+   next update() makes new ones as boot does. The camera goes back to the overview, and every cached measurement and
+   last-written value is forgotten, so the first pass in the new mode writes them all. */
+function _mapResetForModeSwitch() {
+    _stopZoomSync();
+    _zoomAnimating = false;
+    _zoomAnimatingTarget = null;
+    document.documentElement.style.transition = '';
+    zoom = 0;
+    panX = 0;
+    panY = 0;
+    _subsetFitZoom = 0;
+    _savedMapCamera = null;
+    _tagClickFitIntent = false;
+    _monadGeomAfterZoom = null;
+    _monadRelatedRevealToken++;
+    _pendingMonadSwitchToken++;
+    _monadPendingId = null;
+    _monadCenterFront = false;
+    _monadFrontArticle = null;
+    _revealSweepPending = false;
+    _imgXShiftArticle = null;
+    _monadLeaveImg = null;
+    _selHoldArticle = null;
+    _selLingerArticle = null;
+    _mapLabelHold = false;
+    isInteracting = false;
+    _suppressBeginInteractionOnce = false;
+    isDragging = false;
+    touchMoved = false;
+    wasPinching = false;
+    lastPinchDist = 0;
+    _idleStop();
+    _idleArticle = null;
+    if (_monadTextRO) _monadTextRO.disconnect();
+    _monadTextObserved = null;
+    _monadTextMaskEl = null;
+    if (_declutterRaf) { cancelAnimationFrame(_declutterRaf); _declutterRaf = 0; }
+    if (_declutterTimer) { clearTimeout(_declutterTimer); _declutterTimer = 0; }
+    _declutterLast = 0;
+    _declutterCleared.clear();
+    // Measurements and last-written values.
+    _netKeepUntil = 0;
+    _netNeedsDraw = true;
+    _netW = _netH = 0;
+    _netInteractionUntil = 0;
+    _netOffsetEpoch++;
+    _netMotionSince = 0;
+    _netWasMoving = false;
+    _netMotions.clear();
+    _netHoverId = null;
+    _netHoverT = _netHoverTarget = 0;
+    _netRootCSCache = null;
+    _netPrevTransitioning = null;
+    _linkLitIds = null;
+    _arcTab = null;
+    _arcTabKey = '';
+    _ringAnglesKey = '';
+    _mapOccVal = -1;
+    _labelRungsKey = '';
+    _mapLabelExtCache = null;
+    _mapLabelExtKey = '';
+    _lastItemScaleStr = _lastLabelBoostStr = _lastLabelOpacityStr = _lastTitleChStr = '';
+    _lastItemScaleNum = _lastLabelBoostNum = _lastLabelOpacityNum = -1;
+    _lastCSSZoom = -1;
+    _prevLabelsHidden = false;
+    _prevZoomVal = -1;
+    _h2PadTopCache = 0;
+    // The articles, and what each item kept about its own.
+    document.querySelectorAll('main > article').forEach((a) => a.remove());
+    for (let i = 0; i < items.length; i++) {
+        const it = items[i];
+        it._article = null;
+        it._dx = it.umap_x;
+        it._dy = it.umap_y;
+        for (const k of ['_labelStackBuilt', '_detailBuilt', '_mapOffscreen', '_labelsCulled', '_monadLow', '_monadImgHalfVmin',
+            '_monadSin', '_monadCos', '_monadPreloading', '_monadRingScale', '_edgeGraceUntil']) delete it[k];
+    }
 }
